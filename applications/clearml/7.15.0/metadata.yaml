@@ -59,7 +59,7 @@ overview: |
   kubectl -n clearml port-forward svc/clearml-clearml-fileserver 8081:8081
   ```
 
-  Then open `http://127.0.0.1:8080/`.
+  Then open `http://localhost:8080/login`.
 
   **Resources**
 
