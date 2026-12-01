@@ -1,0 +1,6 @@
+docker.io/alpine:3.23.8
+ghcr.io/chrislusf/seaweedfs:4.54
+ghcr.io/kubeflow/kfp-driver:2.18.2
+ghcr.io/kubeflow/kfp-launcher:2.18.2
+mirror.gcr.io/library/alpine:3.23.8
+quay.io/argoproj/argoexec:v4.1.6
