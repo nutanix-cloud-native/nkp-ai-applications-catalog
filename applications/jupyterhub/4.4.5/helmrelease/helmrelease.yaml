@@ -7,7 +7,7 @@ spec:
   interval: 24h
   ref:
     tag: 4.4.5
-  url: oci://ghcr.io/nutanix-cloud-native/charts/jupyterhub
+  url: oci://ghcr.io/nutanix-cloud-native/nkp-ai-applications-catalog/charts/jupyterhub
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
