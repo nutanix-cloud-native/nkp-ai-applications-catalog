@@ -50,7 +50,9 @@ func registerDefaultTestsWithDependencies(appName string) {
 				// reinstall (NCN-119516) verified on jaden-cluster-1. Skip the
 				// 2-version gap upgrade; supported path is fresh install.
 				if appName == "kai-scheduler" && harness.Default.AppVersion() == "0.18.0" {
-					Skip("skipping kai-scheduler 0.18.0 upgrade from 0.15.2: upstream gap not supported, fresh install verified")
+					Skip(
+						"skipping kai-scheduler 0.18.0 upgrade from 0.15.2: upstream gap not supported, fresh install verified",
+					)
 				}
 				Expect(harness.Default.SetupCluster(harness.Default.Context())).To(Succeed())
 				Expect(provisionDependencies(harness.Default.Context(), appName)).To(Succeed())
