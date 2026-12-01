@@ -16,6 +16,9 @@ apps:
           - ghcr.io/kubeflow/kfp-driver:2.15.0
           - ghcr.io/kubeflow/kfp-launcher:2.15.0
           - quay.io/argoproj/argoexec:v3.7.3
+        # UI tutorials spawn component pods as python:3.9; not in control-plane image: fields.
+        extraImages:
+          - docker.io/library/python:3.9
         chart:
           version: "2.15.0"
           appVersion: "2.15.0"
@@ -61,6 +64,9 @@ apps:
           - ghcr.io/kubeflow/kfp-launcher:2.18.2
           - mirror.gcr.io/library/alpine:3.23.8
           - quay.io/argoproj/argoexec:v4.1.6
+        # UI tutorials spawn component pods as python:3.9; not in control-plane image: fields.
+        extraImages:
+          - docker.io/library/python:3.9
         chart:
           version: "2.18.2"
           appVersion: "2.18.2"

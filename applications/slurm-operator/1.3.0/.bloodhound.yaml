@@ -1,4 +1,4 @@
-# Bloodhound config for Slurm Operator 1.1.1
+# Bloodhound config for Slurm Operator
 # The chart renders cert-manager resources that are not part of core K8s schemas.
 k8s_versions:
   - 1.34.0

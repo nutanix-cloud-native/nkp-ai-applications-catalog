@@ -1,4 +1,5 @@
 docker.io/alpine:3.23.8
+docker.io/library/python:3.9
 ghcr.io/chrislusf/seaweedfs:4.54
 ghcr.io/kubeflow/kfp-driver:2.18.2
 ghcr.io/kubeflow/kfp-launcher:2.18.2

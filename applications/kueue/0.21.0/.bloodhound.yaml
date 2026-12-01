@@ -1,4 +1,4 @@
-# Bloodhound config for Kueue 0.18.0
+# Bloodhound config for Kueue
 k8s_versions:
   - 1.34.0
   - 1.35.0

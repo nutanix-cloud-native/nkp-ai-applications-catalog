@@ -10,7 +10,7 @@ spec:
     substitute:
       releaseName: ${releaseName}
       releaseNamespace: ${releaseNamespace}
-      appVersion: "1.3.6"
+      appVersion: "1.3.13"
   prune: true
   retryInterval: 1m0s
   sourceRef:
