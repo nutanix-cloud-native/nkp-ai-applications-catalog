@@ -17,12 +17,16 @@ var (
 	// any "<known-registry>/path[:tag]" token anywhere in the text, so we also
 	// catch images buried in env/args/ConfigMap values.
 	registryRefRe = regexp.MustCompile(
-		`(?:ghcr\.io|gcr\.io|quay\.io|docker\.io|registry\.k8s\.io|mcr\.microsoft\.com)` +
+		// mirror.gcr.io must precede gcr.io so "mirror.gcr.io/..." is not
+		// truncated to a false "gcr.io/..." match (leftmost-first).
+		`(?:mirror\.gcr\.io|ghcr\.io|gcr\.io|quay\.io|docker\.io|registry\.k8s\.io|mcr\.microsoft\.com)` +
 			`/[a-zA-Z0-9._/-]+(?::[a-zA-Z0-9._-]+)?`,
 	)
 )
 
-// Shallow-clones the pinned ref into the per-version workspace.
+// Clones the pinned ref into the per-version workspace. Tags/branches use a
+// shallow clone; commit SHAs fall back to fetch+checkout (GitHub allows
+// fetching reachable SHAs).
 func (c *versionCtx) cloneUpstream() error {
 	fmt.Printf("==> [%s %s] Cloning upstream repository...\n", c.app, c.ver.Version)
 	if err := os.RemoveAll(c.cloneDir); err != nil {
@@ -31,7 +35,21 @@ func (c *versionCtx) cloneUpstream() error {
 	if err := os.MkdirAll(c.workDir, dirMode); err != nil {
 		return err
 	}
-	return quiet("git", "clone", "--depth", "1", "--branch", c.ver.Ref, c.repo, c.cloneDir)
+	// Fast path: branch or tag name.
+	if err := gitQuiet("clone", "--depth", "1", "--branch", c.ver.Ref, c.repo, c.cloneDir); err == nil {
+		return nil
+	}
+	// Commit SHA (or other non-branch ref): init + fetch the exact object.
+	if err := gitQuiet("init", c.cloneDir); err != nil {
+		return err
+	}
+	if err := gitQuiet("-C", c.cloneDir, "remote", "add", "origin", c.repo); err != nil {
+		return err
+	}
+	if err := gitQuiet("-C", c.cloneDir, "fetch", "--depth", "1", "origin", c.ver.Ref); err != nil {
+		return err
+	}
+	return gitQuiet("-C", c.cloneDir, "checkout", "--detach", "FETCH_HEAD")
 }
 
 // Flattens the remote Kustomize structure into one raw manifest, bypassing

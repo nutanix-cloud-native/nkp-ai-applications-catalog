@@ -118,7 +118,8 @@ Key fields:
 |-------|---------|
 | `repo` / `versions[].ref` | upstream git repo and the **pinned** tag or commit to render |
 | `versions[].overlays` | kustomize overlay paths to build, in order |
-| `versions[].airgapImages` | images referenced only outside `image:` fields (lockfile) |
+| `versions[].airgapImages` | images referenced only outside `image:` fields (scan lockfile) |
+| `versions[].extraImages` | pinned extras the scan misses (e.g. UI tutorial runtimes); merged into `extra-images.txt` |
 | `versions[].chart.workloads` | workloads whose replicas/resources/scheduling become tunable values |
 | `versions[].chart.overlay` | rare hand-authored additions layered onto the generated chart deterministically |
 

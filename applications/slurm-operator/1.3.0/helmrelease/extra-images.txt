@@ -1,0 +1,2 @@
+ghcr.io/slinkyproject/slurm-operator-webhook:1.3.0
+ghcr.io/slinkyproject/slurm-operator:1.3.0
