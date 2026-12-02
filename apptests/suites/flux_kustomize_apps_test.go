@@ -66,17 +66,49 @@ func registerKustomizeApp(appName string) {
 				installAppAndWait(appName)
 			})
 		})
+
+		Describe("Upgrading "+appName, Ordered, Label("upgrade"), func() {
+			BeforeAll(func() {
+				if !harness.Default.HasPreviousVersion(appName) {
+					Skip("skipping upgrade test: no previous version available")
+				}
+				Expect(harness.Default.SetupCluster(harness.Default.Context())).To(Succeed())
+				Expect(provisionDependencies(harness.Default.Context(), appName)).To(Succeed())
+			})
+
+			AfterAll(func() {
+				Expect(harness.Default.TeardownCluster(harness.Default.Context())).To(Succeed())
+			})
+
+			It("should install the previous version successfully", func() {
+				ctx := harness.Default.Context()
+				Expect(harness.Default.InstallPreviousVersion(ctx, appName)).To(Succeed())
+				waitForAppReady(appName)
+			})
+
+			It("should upgrade "+appName+" successfully", func() {
+				ctx := harness.Default.Context()
+				Expect(harness.Default.UpgradeApp(ctx, appName)).To(Succeed())
+				waitForAppReady(appName)
+			})
+		})
 	})
 }
 
-// installAppAndWait installs the app and asserts its success signal: for
-// baked-manifest apps that is the core workloads becoming Available; for the
-// rest it is the Flux source + Kustomization reaching Ready.
+// installAppAndWait installs the app under test and asserts its success signal.
 func installAppAndWait(appName string) {
 	ctx := harness.Default.Context()
 	version := harness.Default.AppVersion()
 	GinkgoWriter.Printf("Installing %s @ %s\n", appName, version)
 	Expect(harness.Default.InstallApp(ctx, appName, version)).To(Succeed())
+	waitForAppReady(appName)
+}
+
+// waitForAppReady asserts the app's success signal: for baked-manifest apps
+// that is the core workloads becoming Available; for the rest it is the Flux
+// source + Kustomization reaching Ready.
+func waitForAppReady(appName string) {
+	ctx := harness.Default.Context()
 
 	if baked, ok := bakedManifestApps[appName]; ok {
 		for _, d := range baked.deployments {
