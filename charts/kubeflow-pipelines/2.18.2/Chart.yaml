@@ -1,0 +1,9 @@
+apiVersion: v2
+name: kubeflow-pipelines
+description: Auto-generated from baked upstream manifests. Regenerate with 'just bake kubeflow-pipelines'; do not edit by hand.
+home: https://github.com/kubeflow/manifests
+type: application
+version: 2.18.2
+appVersion: "2.18.2"
+sources:
+  - https://github.com/nutanix-cloud-native/nkp-ai-applications-catalog

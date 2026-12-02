@@ -16,6 +16,9 @@ apps:
           - ghcr.io/kubeflow/kfp-driver:2.15.0
           - ghcr.io/kubeflow/kfp-launcher:2.15.0
           - quay.io/argoproj/argoexec:v3.7.3
+        # UI tutorials spawn component pods as python:3.9; not in control-plane image: fields.
+        extraImages:
+          - docker.io/library/python:3.9
         chart:
           version: "2.15.0"
           appVersion: "2.15.0"
@@ -44,6 +47,50 @@ apps:
               # Quoted \n so `spec:` is not parsed as a sibling YAML key.
               # PVC size defaults live in these templates; bake regenerates
               # values.yaml from the workload list only.
+              - find: "  name: mysql-pv-claim\n  namespace: kubeflow\nspec:\n  accessModes:\n    - ReadWriteOnce\n  resources:\n    requests:\n      storage: 20Gi"
+                replace: "  name: mysql-pv-claim\n  namespace: kubeflow\n  annotations:\n    helm.sh/resource-policy: keep\nspec:\n  accessModes:\n    - ReadWriteOnce\n  resources:\n    requests:\n      storage: {{ (index ((index .Values \"storage\") | default (dict)) \"mysql\") | default \"20Gi\" }}"
+              - find: "  name: seaweedfs-pvc\n  namespace: kubeflow\nspec:\n  accessModes:\n    - ReadWriteOnce\n  resources:\n    requests:\n      storage: 20Gi"
+                replace: "  name: seaweedfs-pvc\n  namespace: kubeflow\n  annotations:\n    helm.sh/resource-policy: keep\nspec:\n  accessModes:\n    - ReadWriteOnce\n  resources:\n    requests:\n      storage: {{ (index ((index .Values \"storage\") | default (dict)) \"seaweedfs\") | default \"10Gi\" }}"
+      - version: "2.18.2"
+        # Manifests commit that syncs Pipelines to 2.18.2 (no Kubeflow release tag yet).
+        ref: d2247f47e90661942f69c274482c8a7dbaa0e7e1
+        overlays:
+          - applications/pipeline/upstream/cluster-scoped-resources
+          - applications/pipeline/upstream/env/platform-agnostic
+        airgapImages:
+          - docker.io/alpine:3.23.8
+          - ghcr.io/chrislusf/seaweedfs:4.54
+          - ghcr.io/kubeflow/kfp-driver:2.18.2
+          - ghcr.io/kubeflow/kfp-launcher:2.18.2
+          - mirror.gcr.io/library/alpine:3.23.8
+          - quay.io/argoproj/argoexec:v4.1.6
+        # UI tutorials spawn component pods as python:3.9; not in control-plane image: fields.
+        extraImages:
+          - docker.io/library/python:3.9
+        chart:
+          version: "2.18.2"
+          appVersion: "2.18.2"
+          workloads:
+            - name: ml-pipeline # API server; container name differs from workload
+              kind: Deployment
+              container: ml-pipeline-api-server
+            - name: ml-pipeline-ui
+              kind: Deployment
+            - name: ml-pipeline-persistenceagent
+              kind: Deployment
+            - name: ml-pipeline-scheduledworkflow
+              kind: Deployment
+            - name: workflow-controller
+              kind: Deployment
+            - name: mysql
+              kind: Deployment
+            - name: seaweedfs
+              kind: Deployment
+          overlay:
+            injections:
+              # Upstream Job still pins :dummy; kustomize images: only rewrites Deployments.
+              - find: "ghcr.io/kubeflow/kfp-frontend:dummy"
+                replace: "ghcr.io/kubeflow/kfp-frontend:2.18.2"
               - find: "  name: mysql-pv-claim\n  namespace: kubeflow\nspec:\n  accessModes:\n    - ReadWriteOnce\n  resources:\n    requests:\n      storage: 20Gi"
                 replace: "  name: mysql-pv-claim\n  namespace: kubeflow\n  annotations:\n    helm.sh/resource-policy: keep\nspec:\n  accessModes:\n    - ReadWriteOnce\n  resources:\n    requests:\n      storage: {{ (index ((index .Values \"storage\") | default (dict)) \"mysql\") | default \"20Gi\" }}"
               - find: "  name: seaweedfs-pvc\n  namespace: kubeflow\nspec:\n  accessModes:\n    - ReadWriteOnce\n  resources:\n    requests:\n      storage: 20Gi"
