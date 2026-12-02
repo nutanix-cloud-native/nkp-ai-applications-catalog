@@ -31,7 +31,7 @@ overview: |
 
   **Upgrade notes**
 
-  Direct upgrade from version 0.15.2 to 0.19.1 is not supported. If version 0.15.2 is currently deployed, you must disable or uninstall that instance first before deploying 0.19.1.
+  Direct upgrade from version 0.15.2 to 0.18.0 or 0.19.1 is not supported. If version 0.15.2 is currently deployed, you must disable or uninstall that instance first before deploying 0.18.0 or 0.19.1.
 
   **Resources**
 
