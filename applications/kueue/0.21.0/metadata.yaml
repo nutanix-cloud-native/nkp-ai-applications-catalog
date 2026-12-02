@@ -108,7 +108,7 @@ overview: |
   [Documentation](https://kueue.sigs.k8s.io/docs/) · [DRA setup](https://kueue.sigs.k8s.io/docs/tasks/manage/setup_dra/) · [Project](https://github.com/kubernetes-sigs/kueue)
 scope:
   - workspace
-nkpVersionSupport: ">=2.18.0"
+nkpVersionSupport: ">=2.20.0"
 supportLink: https://kueue.sigs.k8s.io/docs/
 type: nkp-catalog
 ---

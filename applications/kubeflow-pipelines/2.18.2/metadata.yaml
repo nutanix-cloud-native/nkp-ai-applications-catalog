@@ -50,6 +50,6 @@ scope:
   - workspace
   - project
 supportLink: https://www.kubeflow.org/docs/components/pipelines/
-nkpVersionSupport: ">=2.18.0"
+nkpVersionSupport: ">=2.20.0"
 type: nkp-catalog
 ---

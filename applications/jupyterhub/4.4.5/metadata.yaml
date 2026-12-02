@@ -69,7 +69,7 @@ overview: |
   [Documentation](https://docs.jupyter.org/en/latest/) · [JupyterHub for Kubernetes](https://z2jh.jupyter.org/en/stable/) · [Project](https://jupyter.org/hub) · [Helm values](https://github.com/jupyterhub/zero-to-jupyterhub-k8s/blob/main/jupyterhub/values.yaml)
 scope:
   - workspace
-nkpVersionSupport: ">=2.18.0"
+nkpVersionSupport: ">=2.20.0"
 supportLink: https://jupyter.org/hub
 type: nkp-catalog
 ---
