@@ -19,12 +19,12 @@ registry. The chart reference and pinned tag are defined in
 
 ## Default Configuration
 
-Defaults in `helmrelease/cm.yaml` set `kommander-traefik` ingress, CA trust from
-`runai-backend-tls`, and reduced CPU requests for small NKP clusters. Set the
-domain before deploy via ConfigMap `runai-control-plane-config` in the workspace
-namespace (`runaiDomain`). TLS is issued by cert-manager
-(`helmrelease/runai-control-plane-certificate.yaml`). Open the UI at
-`https://<runaiDomain>/`.
+Defaults in `helmrelease/cm.yaml` set `kommander-traefik` ingress, automatic
+TLS issuance via cert-manager (`cert-manager.io/cluster-issuer: kommander-ca`
+on the control-plane Ingress), CA trust from `runai-backend-tls`, and reduced
+CPU requests for small NKP clusters. Set `global.domain` in **App Config
+Overrides** (workspace-wide or per-cluster) and open the UI at
+`https://<domain>/`.
 
 ## Dependencies
 

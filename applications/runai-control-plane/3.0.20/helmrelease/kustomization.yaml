@@ -3,7 +3,5 @@ kind: Kustomization
 resources:
 - namespace.yaml
 - cm.yaml
-- runai-control-plane-certificate.yaml
-- runai-control-plane-ui-dashboard-cm.yaml
 - helmrelease.yaml
 ---

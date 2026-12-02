@@ -44,21 +44,21 @@ overview: |
 
   **Configuration**
 
-  Set the domain in the workspace namespace before deploying. It configures
-  the control plane, the TLS certificate, and the **Application Dashboards**
-  launch link (`https://<domain>/`; Run:ai cannot be served under a path):
+  Set the control-plane domain in **App Config Overrides** (workspace-wide or
+  per-cluster):
 
-  ```
-  kubectl create configmap runai-control-plane-config -n <workspace-namespace> \
-    --from-literal=runaiDomain=runai.mycorp.local
+  ```yaml
+  global:
+    domain: runai.mycorp.local
   ```
 
-  No App Config Overrides are required. The `runai-backend` namespace, the
-  `runai-backend-tls` certificate (issued by the `kommander-ca` ClusterIssuer;
-  set `runaiTlsIssuerName` and `runaiTlsIssuerKind` in the same ConfigMap to
-  use another issuer), trust of that CA, and resource sizing for small clusters
-  are all defaults. Do not set `global.domain` in App Config Overrides, or the
-  launch link will not match. Optionally set the admin user:
+  Open the UI at `https://<domain>/` (Run:ai cannot be served under a path).
+  The `runai-backend` namespace, the `runai-backend-tls` certificate (issued
+  automatically from the Ingress by the `kommander-ca` ClusterIssuer), trust
+  of that CA, and resource sizing for small clusters are all defaults. To use
+  a different cert-manager issuer, override `global.ingress.extraAnnotations`
+  (and set `global.customCA.enabled: false` if using a public CA that does not
+  populate `ca.crt`). Optionally set the admin user:
 
   ```yaml
   tenantsManager:
@@ -68,9 +68,9 @@ overview: |
 
   If no admin password is supplied, one is generated and stored in the
   `runai-backend-gen-tenants-manager` secret (key `ADMIN_PASSWORD`) in
-  `runai-backend`. Run:ai clusters on other clusters need the CA that signed the
-  certificate (`ca.crt` in the `runai-backend-tls` secret) unless a public CA
-  is used.
+  `runai-backend`. Run:ai clusters need the CA that signed the certificate
+  (`ca.crt` in the `runai-backend-tls` secret) in `runai/runai-ca-cert` unless
+  a public CA is used.
 
   **Resources**
 

@@ -2,19 +2,26 @@ apiVersion: v1
 data:
   values.yaml: |
     global:
-      domain: ${runaiDomain:=localhost}
       ingress:
         ingressClass: kommander-traefik
-      # Trust the CA that signed runai-backend-tls (issued by
-      # helmrelease/runai-control-plane-certificate.yaml). The control plane calls
-      # its own HTTPS domain, so every pod needs the CA. The secret and key are
-      # optional: with a public CA (no ca.crt) pods still start.
+        extraAnnotations:
+          cert-manager.io/cluster-issuer: kommander-ca
+      # Trust the CA that signed runai-backend-tls (issued by cert-manager via
+      # the control-plane Ingress). The control plane calls its own HTTPS
+      # domain, so every pod needs the CA. Mounted as a directory (no subPath)
+      # so pods pick up ca.crt once cert-manager creates runai-backend-tls.
+      # Set global.customCA.enabled: false when using a public CA without ca.crt.
       customCA:
         enabled: true
         secret:
           name: runai-backend-tls
           key: ca.crt
           optional: true
+        env:
+        - name: NODE_EXTRA_CA_CERTS
+          value: /etc/runai-ca/runai-ca.pem
+        - name: SSL_CERT_DIR
+          value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/runai-ca
         volumes:
         - name: runai-ca-cert
           secret:
@@ -23,6 +30,10 @@ data:
             items:
             - key: ca.crt
               path: runai-ca.pem
+        volumeMounts:
+        - mountPath: /etc/runai-ca
+          name: runai-ca-cert
+          readOnly: true
     # Upstream resource requests do not fit next to the NKP platform apps on
     # small clusters (4 x 8 vCPU workers). CPU requests are lowered for every
     # service; limits stay at the chart defaults so services can still burst.
