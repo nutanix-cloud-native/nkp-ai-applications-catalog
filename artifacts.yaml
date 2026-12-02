@@ -150,7 +150,8 @@ applications:
       - ghcr.io/kai-scheduler/kai-scheduler/queuecontroller:v0.17.0
       - ghcr.io/kai-scheduler/kai-scheduler/resourcereservation:v0.17.0
       - ghcr.io/kai-scheduler/kai-scheduler/scalingpod:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/scheduler:v0.17.0  - name: kubeflow-pipelines
+      - ghcr.io/kai-scheduler/kai-scheduler/scheduler:v0.17.0
+  - name: kubeflow-pipelines
     version: 2.15.0
     images:
       - oci://ghcr.io/nutanix-cloud-native/charts/kubeflow-pipelines:2.15.0
