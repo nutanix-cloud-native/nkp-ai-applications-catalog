@@ -2,25 +2,38 @@ applications:
   - name: ""
     version: ""
     images:
+      - oci://<registry-url>/nkp-ai-applications-catalog/agent-sandbox:0.1.7
       - oci://<registry-url>/nkp-ai-applications-catalog/amd-gpu-operator:1.5.0
       - oci://<registry-url>/nkp-ai-applications-catalog/amd-gpu-operator:1.5.1
       - oci://<registry-url>/nkp-ai-applications-catalog/amd-kmm-operator:1.0.0
       - oci://<registry-url>/nkp-ai-applications-catalog/amd-network-operator:1.2.0
       - oci://<registry-url>/nkp-ai-applications-catalog/amd-resource-manager:2.0.0
       - oci://<registry-url>/nkp-ai-applications-catalog/jupyterhub:4.3.2
+      - oci://<registry-url>/nkp-ai-applications-catalog/jupyterhub:4.4.5
       - oci://<registry-url>/nkp-ai-applications-catalog/kai-scheduler:0.15.2
-      - oci://<registry-url>/nkp-ai-applications-catalog/kai-scheduler:0.17.0
+      - oci://<registry-url>/nkp-ai-applications-catalog/kai-scheduler:0.18.0
+      - oci://<registry-url>/nkp-ai-applications-catalog/kai-scheduler:0.19.1
       - oci://<registry-url>/nkp-ai-applications-catalog/kubeflow-pipelines:2.15.0
+      - oci://<registry-url>/nkp-ai-applications-catalog/kubeflow-pipelines:2.18.2
       - oci://<registry-url>/nkp-ai-applications-catalog/kuberay:1.7.0
       - oci://<registry-url>/nkp-ai-applications-catalog/kueue:0.18.0
+      - oci://<registry-url>/nkp-ai-applications-catalog/kueue:0.21.0
+      - oci://<registry-url>/nkp-ai-applications-catalog/milvus-operator:1.3.13
       - oci://<registry-url>/nkp-ai-applications-catalog/milvus-operator:1.3.6
       - oci://<registry-url>/nkp-ai-applications-catalog/mlflow:1.11.4
       - oci://<registry-url>/nkp-ai-applications-catalog/ollama:1.72.0
       - oci://<registry-url>/nkp-ai-applications-catalog/open-webui:16.0.0
+      - oci://<registry-url>/nkp-ai-applications-catalog/openshell:0.1.6
       - oci://<registry-url>/nkp-ai-applications-catalog/ray-cluster:1.7.0
       - oci://<registry-url>/nkp-ai-applications-catalog/runai-cluster:3.0.20
       - oci://<registry-url>/nkp-ai-applications-catalog/runai-control-plane:3.0.20
       - oci://<registry-url>/nkp-ai-applications-catalog/slurm-operator:1.1.1
+      - oci://<registry-url>/nkp-ai-applications-catalog/slurm-operator:1.3.0
+  - name: agent-sandbox
+    version: 0.1.7
+    images:
+      - oci://ghcr.io/nutanix-cloud-native/charts/agent-sandbox:0.1.7
+      - registry.k8s.io/agent-sandbox/agent-sandbox-controller:v1.0.12
   - name: amd-gpu-operator
     version: 1.5.0
     images:
@@ -103,6 +116,16 @@ applications:
       - quay.io/jupyterhub/k8s-singleuser-sample:4.3.2
       - registry.k8s.io/kube-scheduler:v1.30.14
       - registry.k8s.io/pause:3.10.1
+  - name: jupyterhub
+    version: 4.4.5
+    images:
+      - oci://ghcr.io/nutanix-cloud-native/nkp-ai-applications-catalog/charts/jupyterhub:4.4.5
+      - quay.io/jupyterhub/configurable-http-proxy:5.4.0
+      - quay.io/jupyterhub/k8s-hub:4.4.5
+      - quay.io/jupyterhub/k8s-image-awaiter:4.4.5
+      - quay.io/jupyterhub/k8s-singleuser-sample:4.4.5
+      - registry.k8s.io/kube-scheduler:v1.30.14
+      - registry.k8s.io/pause:3.10.1
   - name: kai-scheduler
     version: 0.15.2
     images:
@@ -116,21 +139,37 @@ applications:
       - ghcr.io/kai-scheduler/kai-scheduler/queuecontroller:v0.15.2
       - ghcr.io/kai-scheduler/kai-scheduler/scheduler:v0.15.2
   - name: kai-scheduler
-    version: 0.17.0
+    version: 0.18.0
     images:
-      - oci://ghcr.io/kai-scheduler/kai-scheduler/kai-scheduler:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/admission:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/binder:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/crd-upgrader:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/nodescaleadjuster:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/numa-placement-exporter:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/operator:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/podgroupcontroller:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/podgrouper:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/queuecontroller:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/resourcereservation:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/scalingpod:v0.17.0
-      - ghcr.io/kai-scheduler/kai-scheduler/scheduler:v0.17.0
+      - oci://ghcr.io/kai-scheduler/kai-scheduler/kai-scheduler:v0.18.0
+      - ghcr.io/kai-scheduler/kai-scheduler/admission:v0.18.0
+      - ghcr.io/kai-scheduler/kai-scheduler/binder:v0.18.0
+      - ghcr.io/kai-scheduler/kai-scheduler/helm-hooks:v0.18.0
+      - ghcr.io/kai-scheduler/kai-scheduler/nodescaleadjuster:v0.18.0
+      - ghcr.io/kai-scheduler/kai-scheduler/numa-placement-exporter:v0.18.0
+      - ghcr.io/kai-scheduler/kai-scheduler/operator:v0.18.0
+      - ghcr.io/kai-scheduler/kai-scheduler/podgroupcontroller:v0.18.0
+      - ghcr.io/kai-scheduler/kai-scheduler/podgrouper:v0.18.0
+      - ghcr.io/kai-scheduler/kai-scheduler/queuecontroller:v0.18.0
+      - ghcr.io/kai-scheduler/kai-scheduler/resourcereservation:v0.18.0
+      - ghcr.io/kai-scheduler/kai-scheduler/scalingpod:v0.18.0
+      - ghcr.io/kai-scheduler/kai-scheduler/scheduler:v0.18.0
+  - name: kai-scheduler
+    version: 0.19.1
+    images:
+      - oci://ghcr.io/kai-scheduler/kai-scheduler/kai-scheduler:v0.19.1
+      - ghcr.io/kai-scheduler/kai-scheduler/admission:v0.19.1
+      - ghcr.io/kai-scheduler/kai-scheduler/binder:v0.19.1
+      - ghcr.io/kai-scheduler/kai-scheduler/helm-hooks:v0.19.1
+      - ghcr.io/kai-scheduler/kai-scheduler/nodescaleadjuster:v0.19.1
+      - ghcr.io/kai-scheduler/kai-scheduler/numa-placement-exporter:v0.19.1
+      - ghcr.io/kai-scheduler/kai-scheduler/operator:v0.19.1
+      - ghcr.io/kai-scheduler/kai-scheduler/podgroupcontroller:v0.19.1
+      - ghcr.io/kai-scheduler/kai-scheduler/podgrouper:v0.19.1
+      - ghcr.io/kai-scheduler/kai-scheduler/queuecontroller:v0.19.1
+      - ghcr.io/kai-scheduler/kai-scheduler/resourcereservation:v0.19.1
+      - ghcr.io/kai-scheduler/kai-scheduler/scalingpod:v0.19.1
+      - ghcr.io/kai-scheduler/kai-scheduler/scheduler:v0.19.1
   - name: kubeflow-pipelines
     version: 2.15.0
     images:
@@ -154,6 +193,32 @@ applications:
       - ghcr.io/kubeflow/kfp-visualization-server:2.15.0
       - quay.io/argoproj/argoexec:v3.7.3
       - quay.io/argoproj/workflow-controller:v3.7.3
+  - name: kubeflow-pipelines
+    version: 2.18.2
+    images:
+      - oci://ghcr.io/nutanix-cloud-native/charts/kubeflow-pipelines:2.18.2
+      - docker.io/library/alpine:3.23.8
+      - docker.io/library/alpine:3.23.8@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+      - docker.io/library/mysql:8.4.13@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902
+      - docker.io/library/python:3.9
+      - gcr.io/tfx-oss-public/ml_metadata_store_server:1.14.0
+      - ghcr.io/chrislusf/seaweedfs:4.54
+      - ghcr.io/chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+      - ghcr.io/kubeflow/kfp-api-server:2.18.2
+      - ghcr.io/kubeflow/kfp-cache-deployer:2.18.2
+      - ghcr.io/kubeflow/kfp-cache-server:2.18.2
+      - ghcr.io/kubeflow/kfp-driver:2.18.2
+      - ghcr.io/kubeflow/kfp-frontend:2.18.2
+      - ghcr.io/kubeflow/kfp-launcher:2.18.2
+      - ghcr.io/kubeflow/kfp-metadata-envoy:2.18.2
+      - ghcr.io/kubeflow/kfp-metadata-writer:2.18.2
+      - ghcr.io/kubeflow/kfp-persistence-agent:2.18.2
+      - ghcr.io/kubeflow/kfp-scheduled-workflow-controller:2.18.2
+      - ghcr.io/kubeflow/kfp-viewer-crd-controller:2.18.2
+      - ghcr.io/kubeflow/kfp-visualization-server:2.18.2
+      - mirror.gcr.io/library/alpine:3.23.8
+      - quay.io/argoproj/argoexec:v4.1.6
+      - quay.io/argoproj/workflow-controller:v4.1.6
   - name: kuberay
     version: 1.7.0
     images:
@@ -165,6 +230,16 @@ applications:
     images:
       - oci://registry.k8s.io/kueue/charts/kueue:0.18.0
       - registry.k8s.io/kueue/kueue:v0.18.0
+  - name: kueue
+    version: 0.21.0
+    images:
+      - oci://registry.k8s.io/kueue/charts/kueue:0.21.0
+      - registry.k8s.io/kueue/kueue:v0.21.0
+  - name: milvus-operator
+    version: 1.3.13
+    images:
+      - oci://ghcr.io/nutanix-cloud-native/nkp-ai-applications-catalog/charts/milvus-operator:1.3.13
+      - docker.io/milvusdb/milvus-operator:v1.3.13
   - name: milvus-operator
     version: 1.3.6
     images:
@@ -186,6 +261,14 @@ applications:
     images:
       - oci://ghcr.io/nutanix-cloud-native/charts/open-webui:16.0.0
       - ghcr.io/open-webui/open-webui:0.11.0
+  - name: openshell
+    version: 0.1.6
+    images:
+      - oci://ghcr.io/nvidia/openshell/helm-chart:0.1.6
+      - ghcr.io/nvidia/openshell/gateway:0.1.6
+      - ghcr.io/nvidia/openshell/sandbox:0.1.6
+      - ghcr.io/nvidia/openshell/supervisor:0.1.6
+      - nvcr.io/nvidia/base/ubuntu:24.04
   - name: ray-cluster
     version: 1.7.0
     images:
@@ -247,3 +330,10 @@ applications:
       - oci://ghcr.io/slinkyproject/charts/slurm-operator:1.1.1
       - ghcr.io/slinkyproject/slurm-operator-webhook:1.1.1
       - ghcr.io/slinkyproject/slurm-operator:1.1.1
+  - name: slurm-operator
+    version: 1.3.0
+    images:
+      - oci://ghcr.io/slinkyproject/charts/slurm-operator-crds:1.3.0
+      - oci://ghcr.io/slinkyproject/charts/slurm-operator:1.3.0
+      - ghcr.io/slinkyproject/slurm-operator-webhook:1.3.0
+      - ghcr.io/slinkyproject/slurm-operator:1.3.0

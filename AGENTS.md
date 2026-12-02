@@ -257,4 +257,20 @@ Every application must deploy workloads to its **own dedicated namespace** (`oll
 
 ## Commit Messages
 
-Follow the pattern: `Add <app-name> <version> to AI applications catalog` for new applications, or `Update <app-name> <version> ...` for modifications.
+Always use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) (`type(scope): description`). This is enforced by `gitlint` via the `commit-msg` pre-commit hook (see `.gitlint`).
+
+Allowed types: `fix`, `feat`, `docs`, `style`, `refactor`, `perf`, `test`, `revert`, `ci`, `build`, `release`, `chore`.
+
+Examples:
+
+- `feat(<app-name>): add <app-name> <version> to AI applications catalog` — for new applications
+- `feat(<app-name>): add <app-name> <version>` — short form for new applications
+- `fix(<app-name>): <description>` — for bug fixes to an application
+- `chore: <description>` — for repo-wide maintenance with no app scope
+- `docs: <description>` — for documentation changes
+
+Rules:
+
+- Subject line must match `type(scope): description` or `type: description`; scope is lowercase with hyphens (the app name when applicable).
+- Keep the subject concise (ideally <= 72 chars); wrap body lines at 120 chars.
+- Do not use bare messages like `Add <app> <version> ...` or `Update <app> ...` — always prefix with a conventional type.
