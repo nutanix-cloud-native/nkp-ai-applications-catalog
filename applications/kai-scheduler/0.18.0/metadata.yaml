@@ -29,6 +29,10 @@ overview: |
   - Kubernetes cluster.
   - For GPU workloads, vendor-specific accelerator resources (for example, `nvidia.com/gpu` or `amd.com/gpu`) must be available on cluster nodes.
 
+  **Upgrade notes**
+
+  Direct upgrade from version 0.15.2 to 0.18.0 is not supported. If version 0.15.2 is currently deployed, you must disable or uninstall that instance first before deploying 0.18.0.
+
   **Resources**
 
   [Documentation](https://github.com/kai-scheduler/KAI-Scheduler) · [Project](https://github.com/kai-scheduler/KAI-Scheduler)
