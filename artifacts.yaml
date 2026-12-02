@@ -25,6 +25,8 @@ applications:
       - oci://<registry-url>/nkp-ai-applications-catalog/open-webui:16.0.0
       - oci://<registry-url>/nkp-ai-applications-catalog/openshell:0.1.6
       - oci://<registry-url>/nkp-ai-applications-catalog/ray-cluster:1.7.0
+      - oci://<registry-url>/nkp-ai-applications-catalog/runai-cluster:3.0.20
+      - oci://<registry-url>/nkp-ai-applications-catalog/runai-control-plane:3.0.20
       - oci://<registry-url>/nkp-ai-applications-catalog/slurm-operator:1.1.1
       - oci://<registry-url>/nkp-ai-applications-catalog/slurm-operator:1.3.0
   - name: agent-sandbox
@@ -271,6 +273,56 @@ applications:
     version: 1.7.0
     images:
       - oci://ghcr.io/nutanix-cloud-native/charts/ray-cluster:1.7.0
+  - name: runai-cluster
+    version: 3.0.20
+    images:
+      - oci://ghcr.io/nutanix-cloud-native/nkp-ai-applications-catalog/charts/runai-cluster:3.0.20
+      - ghcr.io/dsx-ai-factory/workload-map/karta-operator:0.2.6
+      - ghcr.io/kai-scheduler/gpu-fractioning/operator:v0.1.6
+      - ghcr.io/kai-scheduler/kai-resource-management/helm-hooks:v0.18.3
+      - ghcr.io/kai-scheduler/kai-resource-management/krm-operator:v0.18.3
+      - ghcr.io/kai-scheduler/kai-scheduler/helm-hooks:v0.18.3
+      - ghcr.io/kai-scheduler/kai-scheduler/operator:v0.18.3
+      - nvcr.io/nvidia/runai-oss/go-operator:3.0.20
+      - nvcr.io/nvidia/runai-oss/helm-hooks-handler:3.0.20
+      - nvcr.io/nvidia/runai-oss/karta-migrate:3.0.20
+      - nvcr.io/nvidia/runai-oss/runai-crd-upgrader:3.0.20
+  - name: runai-control-plane
+    version: 3.0.20
+    images:
+      - oci://ghcr.io/nutanix-cloud-native/nkp-ai-applications-catalog/charts/control-plane:3.0.20
+      - docker.io/bitnamilegacy/nats:2.11.8-debian-12-r0
+      - docker.io/bitnamilegacy/postgresql:16
+      - docker.io/bitnamilegacy/thanos:0.38.0-debian-12-r3
+      - docker.io/library/postgres:16-alpine
+      - docker.io/library/traefik:v3.7
+      - nvcr.io/nvidia/runai-oss/assets-service:3.0.20
+      - nvcr.io/nvidia/runai-oss/audit-service:3.0.20
+      - nvcr.io/nvidia/runai-oss/authorization:3.0.20
+      - nvcr.io/nvidia/runai-oss/bff-service:3.0.20
+      - nvcr.io/nvidia/runai-oss/catalog-service:3.0.20
+      - nvcr.io/nvidia/runai-oss/cli-exposer:3.0.20
+      - nvcr.io/nvidia/runai-oss/cluster-migrator:3.0.20
+      - nvcr.io/nvidia/runai-oss/cluster-service:3.0.20
+      - nvcr.io/nvidia/runai-oss/datavolumes-service:3.0.20
+      - nvcr.io/nvidia/runai-oss/frontend:3.0.20
+      - nvcr.io/nvidia/runai-oss/gateway-hub:3.0.20
+      - nvcr.io/nvidia/runai-oss/identity-manager:3.0.20
+      - nvcr.io/nvidia/runai-oss/k8s-objects-tracker:3.0.20
+      - nvcr.io/nvidia/runai-oss/keycloak-extensions:3.0.20
+      - nvcr.io/nvidia/runai-oss/metric-stores-migrator:3.0.20
+      - nvcr.io/nvidia/runai-oss/metrics-service:3.0.20
+      - nvcr.io/nvidia/runai-oss/notifications-proxy:3.0.20
+      - nvcr.io/nvidia/runai-oss/notifications-service:3.0.20
+      - nvcr.io/nvidia/runai-oss/org-unit-service:3.0.20
+      - nvcr.io/nvidia/runai-oss/policy-service:3.0.20
+      - nvcr.io/nvidia/runai-oss/secret-generator:3.0.20
+      - nvcr.io/nvidia/runai-oss/temp-backend-settings:3.0.20
+      - nvcr.io/nvidia/runai-oss/tenants-manager:3.0.20
+      - nvcr.io/nvidia/runai-oss/workloads-manager:3.0.20
+      - nvcr.io/nvidia/runai-oss/workloads:3.0.20
+      - quay.io/keycloak/keycloak:26.6
+      - registry.access.redhat.com/ubi9/ubi-minimal:9.8
   - name: slurm-operator
     version: 1.1.1
     images:
