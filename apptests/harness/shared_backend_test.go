@@ -5,15 +5,22 @@ import (
 	"testing"
 )
 
+const (
+	milvusPrevVersion    = "1.3.6"
+	milvusCurrentVersion = "1.3.13"
+	kfpPrevVersion       = "2.15.0"
+	kfpCurrentVersion    = "2.18.2"
+)
+
 func TestCompareVersionStrings(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		a, b string
 		want int
 	}{
-		{"1.3.6", "1.3.13", -1},
-		{"1.3.13", "1.3.6", 1},
-		{"2.15.0", "2.18.2", -1},
+		{milvusPrevVersion, milvusCurrentVersion, -1},
+		{milvusCurrentVersion, milvusPrevVersion, 1},
+		{kfpPrevVersion, kfpCurrentVersion, -1},
 		{"0.21.0", "0.18.0", 1},
 	}
 	for _, tc := range cases {
@@ -36,23 +43,23 @@ func TestPreviousVersionMilvusSemver(t *testing.T) {
 		t.Fatalf("milvus dir: %v", err)
 	}
 
-	prev, err := previousVersion("milvus-operator", "1.3.13")
+	prev, err := previousVersion("milvus-operator", milvusCurrentVersion)
 	if err != nil {
-		t.Fatalf("previousVersion(milvus-operator, 1.3.13): %v", err)
+		t.Fatalf("previousVersion(milvus-operator, %s): %v", milvusCurrentVersion, err)
 	}
-	if prev != "1.3.6" {
-		t.Fatalf("previousVersion(milvus-operator, 1.3.13)=%q, want 1.3.6", prev)
+	if prev != milvusPrevVersion {
+		t.Fatalf("previousVersion(milvus-operator, %s)=%q, want %s", milvusCurrentVersion, prev, milvusPrevVersion)
 	}
 }
 
 func TestPreviousVersionKubeflow(t *testing.T) {
 	t.Parallel()
 
-	prev, err := previousVersion("kubeflow-pipelines", "2.18.2")
+	prev, err := previousVersion("kubeflow-pipelines", kfpCurrentVersion)
 	if err != nil {
-		t.Fatalf("previousVersion(kubeflow-pipelines, 2.18.2): %v", err)
+		t.Fatalf("previousVersion(kubeflow-pipelines, %s): %v", kfpCurrentVersion, err)
 	}
-	if prev != "2.15.0" {
-		t.Fatalf("previousVersion(kubeflow-pipelines, 2.18.2)=%q, want 2.15.0", prev)
+	if prev != kfpPrevVersion {
+		t.Fatalf("previousVersion(kubeflow-pipelines, %s)=%q, want %s", kfpCurrentVersion, prev, kfpPrevVersion)
 	}
 }
