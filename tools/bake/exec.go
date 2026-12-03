@@ -22,16 +22,15 @@ func capture(name string, args ...string) ([]byte, error) {
 	return out, nil
 }
 
-// Runs a tool, discarding its stdout but folding stderr into the error so a
-// failure (bad ref, no network) is debuggable. Used for tools whose output we
-// don't consume (git clone).
-func quiet(name string, args ...string) error {
-	//nolint:gosec // bake invokes fixed tools (git/kustomize/crane) with computed, non-user args
-	cmd := exec.Command(name, args...)
+// Runs git, discarding stdout but folding stderr into the error so a failure
+// (bad ref, no network) is debuggable. Used for clone/fetch/checkout.
+func gitQuiet(args ...string) error {
+	//nolint:gosec // bake invokes git with computed, non-user args
+	cmd := exec.Command("git", args...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("%s %s: %w\n%s", name, strings.Join(args, " "), err, stderr.String())
+		return fmt.Errorf("git %s: %w\n%s", strings.Join(args, " "), err, stderr.String())
 	}
 	return nil
 }
