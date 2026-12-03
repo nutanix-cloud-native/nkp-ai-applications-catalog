@@ -140,7 +140,10 @@ func provisionKubeRay(ctx context.Context) error {
 // provisionClearML installs the ClearML catalog app dependency so downstream
 // apps like clearml-serving can reconcile their CRs in E2E.
 func provisionClearML(ctx context.Context) error {
-	const version = "7.15.0"
+	version, err := harness.LatestVersion("clearml")
+	if err != nil {
+		return err
+	}
 	if err := harness.Default.InstallApp(ctx, "clearml", version); err != nil {
 		return err
 	}
