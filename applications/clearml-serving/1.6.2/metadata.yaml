@@ -19,7 +19,7 @@ icon: PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAiIGhlaW
 licensing:
   - Pro
   - Ultimate
-nkpVersionSupport: ">=2.19.0"
+nkpVersionSupport: ">=2.21.0"
 overview: |
   **Overview**
 
@@ -70,10 +70,8 @@ overview: |
   - Create the serving task with clearml-serving create.
   - Set clearml.apiAccessKey, clearml.apiSecretKey and clearml.servingTaskId through NKP UI cluster config overrides.
 
-  **Important:** the catalog defaults point the serving pods at the in-cluster ClearML Server
-  services. The credentials and Serving Service ID are placeholders, so you must override them.
-  Override these configs in the NKP UI, disable ClearML Serving, wait 2-3 minutes for the pods
-  to terminate, and re-enable the app.
+  **Important:** The ClearML credentials and Service ID (if applicable) must be supplied as config overrides.
+  Override these configs in the NKP UI when you enable the app.
 
   ```yaml
   clearml:

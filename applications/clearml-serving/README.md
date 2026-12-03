@@ -25,9 +25,7 @@ the Helm release `<targetNamespace>-<HelmRelease name>`.
 
 The catalog defaults point the serving pods at the in-cluster ClearML Server services
 (`clearml.apiHost`, `filesHost` and `webHost`, `clearml-clearml-*` in the `clearml`
-namespace). The credentials and Serving Service ID are placeholders, so you **must**
-override them. Override these configs in the NKP UI, disable ClearML Serving, wait
-2-3 minutes for the pods to terminate, and re-enable the app.
+namespace). The credentials and Serving Service ID (if applicable) **must** be supplied as config overrides. Add these in the NKP UI when you enable the app.
 
 ```yaml
 clearml:
