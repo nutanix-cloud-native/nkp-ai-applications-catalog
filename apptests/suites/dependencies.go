@@ -26,11 +26,11 @@ var deploymentGVK = schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: 
 // dependencyProvisioners installs a lightweight stand-in on Kind for each
 // hard platform dependency an app names in metadata dependsOn (optional: false).
 var dependencyProvisioners = map[string]func(context.Context) error{
+	"agent-sandbox": provisionAgentSandbox,
 	"cert-manager":  provisionCertManager,
+	"clearml":       provisionClearML,
 	"istio-helm":    provisionIstioCRDs,
 	"kuberay":       provisionKubeRay,
-	"clearml":       provisionClearML,
-	"agent-sandbox": provisionAgentSandbox,
 }
 
 type dependsOnEntry struct {
