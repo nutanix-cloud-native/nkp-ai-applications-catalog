@@ -5,7 +5,7 @@ applications:
       - oci://<registry-url>/nkp-ai-applications-catalog/agent-sandbox:0.1.7
       - oci://<registry-url>/nkp-ai-applications-catalog/amd-gpu-operator:1.5.0
       - oci://<registry-url>/nkp-ai-applications-catalog/amd-gpu-operator:1.5.1
-      - oci://<registry-url>/nkp-ai-applications-catalog/amd-gpu-operator:1.5.1-nkp.0
+      - oci://<registry-url>/nkp-ai-applications-catalog/amd-gpu-operator:1.5.2-nkp.0
       - oci://<registry-url>/nkp-ai-applications-catalog/amd-kmm-operator:1.0.0
       - oci://<registry-url>/nkp-ai-applications-catalog/amd-network-operator:1.2.0
       - oci://<registry-url>/nkp-ai-applications-catalog/amd-resource-manager:2.0.0
@@ -62,7 +62,7 @@ applications:
       - quay.io/argoproj/workflow-controller:v4.0.3
       - registry.k8s.io/nfd/node-feature-discovery:v0.18.3
   - name: amd-gpu-operator
-    version: 1.5.1-nkp.0
+    version: 1.5.2-nkp.0
     images:
       - oci://ghcr.io/nutanix-cloud-native/charts/gpu-operator-charts:v1.5.1
       - docker.io/rocm/device-metrics-exporter:v1.5.4
