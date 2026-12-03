@@ -14,7 +14,7 @@ icon: PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAiIGhlaW
 licensing:
   - Pro
   - Ultimate
-nkpVersionSupport: ">=2.19.0"
+nkpVersionSupport: ">=2.21.0"
 overview: |
   **Overview**
   ClearML Server is the backend control plane for the ClearML MLOps platform.
