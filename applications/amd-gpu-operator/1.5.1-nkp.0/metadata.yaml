@@ -30,8 +30,11 @@ overview: |-
   ## Prerequisites
   - **ROCm v7.14.0 or newer** is required for application compatibility. Workloads such as vLLM, training, and inference containers must be built against ROCm v7.14.0+ libraries or images.
 
-  ## What's New in v1.5.1
-  v1.5.1 is a maintenance release that builds on the v1.5.0 feature set (DRA, ANR, NPD integration, enhanced KMM configuration, global image pull secrets, custom package repositories, and metrics exporter enhancements — all described below). It bumps the operator controller, utils, and device metrics exporter images to `v1.5.4`, and the DRA driver to `v1.0.1`. DRA driver `v1.0.1` is required with amdgpu driver `6.19.14` / release `31.40` and later. The device plugin (`1.31.0.12`), KMM (`v1.0.0`), and NFD (`v0.18.3`) components are unchanged.
+  ## What's New in v1.5.1-nkp.0
+  v1.5.1-nkp.0 is a NKP specific maintenance release that builds on the v1.5.1 feature set. It bumps the device plugin images to `1.31.0.12` and device metrics exporter images to `v1.5.4`.
+
+  ## v1.5.1 Feature Set
+  v1.5.1 is a maintenance release that builds on the v1.5.0 feature set (DRA, ANR, NPD integration, enhanced KMM configuration, global image pull secrets, custom package repositories, and metrics exporter enhancements — all described below). It bumps the operator controller, utils, and device metrics exporter images to `v1.5.1`, and the DRA driver to `v1.0.1`. DRA driver `v1.0.1` is required with amdgpu driver `6.19.14` / release `31.40` and later. The device plugin (`1.31.0.10`), KMM (`v1.0.0`), and NFD (`v0.18.3`) components are unchanged.
 
   ## v1.5.0 Feature Set
   ### Dynamic Resource Allocation (DRA) Driver
