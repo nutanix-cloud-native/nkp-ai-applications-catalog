@@ -1,0 +1,133 @@
+{{- if eq .Values.airm.mode "all" }}
+{{- if and .Values.catalog.sourceName .Values.catalog.sourceNamespace }}
+{{- $root := . }}
+{{- $sourceName := .Values.catalog.sourceName }}
+{{- $sourceNamespace := .Values.catalog.sourceNamespace }}
+{{- $releaseName := default .Release.Name .Values.catalog.releaseName }}
+{{- $releaseNamespace := include "amd-resource-manager.releaseNamespace" . }}
+{{- range $stage := .Values.allModeStages }}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: {{ printf "%s-%s" $releaseName $stage.name | trunc 63 | trimSuffix "-" }}
+  namespace: {{ $releaseNamespace }}
+  labels:
+    {{- include "amd-resource-manager.labels" $root | nindent 4 }}
+    airm.nutanix.com/stage: {{ $stage.name | quote }}
+spec:
+  interval: {{ $root.Values.stages.interval }}
+  retryInterval: {{ $root.Values.stages.retryInterval }}
+  timeout: {{ default $root.Values.stages.timeout $stage.timeout }}
+  # prune: the stage's own value, else stages.prune (true). When true, removing a
+  # stage or an object from it makes Flux delete the objects. Stateful stages set false.
+  prune: {{ if hasKey $stage "prune" }}{{ $stage.prune }}{{ else }}{{ $root.Values.stages.prune }}{{ end }}
+  # wait: Flux waits for the stage's objects to be Ready before dependent stages run.
+  wait: {{ $root.Values.stages.wait }}
+  # force: the stage's own value, else true. When true, a change to an immutable
+  # field (for example a Job spec) deletes and recreates the object. Stateful stages set
+  # false, so the apply fails instead of recreating them.
+  force: {{ if hasKey $stage "force" }}{{ $stage.force }}{{ else }}true{{ end }}
+  path: ./helmrelease/stages/{{ $stage.name }}
+  sourceRef:
+    kind: OCIRepository
+    name: {{ $sourceName }}
+    namespace: {{ $sourceNamespace }}
+  postBuild:
+    substitute:
+      releaseName: {{ $releaseName | quote }}
+      releaseNamespace: {{ $releaseNamespace | quote }}
+      airmUsername: {{ required "airm.username must be set" $root.Values.airm.username | quote }}
+      discoveryDomain: {{ $root.Values.discovery.domain | quote }}
+      discoveryStorageClass: {{ $root.Values.discovery.storageClass | quote }}
+      discoveryPrometheusUrl: {{ $root.Values.discovery.prometheusUrl | quote }}
+      airmNamespace: {{ $root.Values.airm.namespace | quote }}
+      keycloakNamespace: {{ $root.Values.keycloak.namespace | quote }}
+      keycloakAdminClientId: {{ required "keycloak.adminClientId must be set (cluster UUID supplied by cm.yaml)" $root.Values.keycloak.adminClientId | quote }}
+      gatewayName: {{ $root.Values.gateway.name | quote }}
+      gatewayClassName: {{ $root.Values.gateway.gatewayClassName | quote }}
+      gatewayListenerName: {{ $root.Values.gateway.listenerName | quote }}
+      gatewayTlsSecretName: {{ $root.Values.gateway.tlsSecretName | quote }}
+      clusterToolImage: {{ $root.Values.toolImages.cluster | quote }}
+      opensslImage: {{ $root.Values.toolImages.openssl | quote }}
+      {{ if eq $stage.name "03a-keycloak" -}}
+      keycloakChartUrl: {{ $root.Values.keycloak.chartUrl | quote }}
+      keycloakChartVersion: {{ $root.Values.versions.keycloakChart | quote }}
+      keycloakImageRepository: {{ $root.Values.keycloak.images.keycloak.repository | quote }}
+      keycloakImageTag: {{ $root.Values.keycloak.images.keycloak.tag | quote }}
+      keycloakConfigCliRepository: {{ $root.Values.keycloak.images.configCli.repository | quote }}
+      keycloakConfigCliTag: {{ $root.Values.keycloak.images.configCli.tag | quote }}
+      keycloakPostgresqlRepository: {{ $root.Values.keycloak.images.postgresql.repository | quote }}
+      keycloakPostgresqlTag: {{ $root.Values.keycloak.images.postgresql.tag | quote }}
+      keycloakPostgresExporterRepository: {{ $root.Values.keycloak.images.postgresExporter.repository | quote }}
+      keycloakPostgresExporterTag: {{ $root.Values.keycloak.images.postgresExporter.tag | quote }}
+      keycloakOsShellRepository: {{ $root.Values.keycloak.images.osShell.repository | quote }}
+      keycloakOsShellTag: {{ $root.Values.keycloak.images.osShell.tag | quote }}
+      {{ end -}}
+      {{ if eq $stage.name "05b-infrastructure" -}}
+      airmCnpgChartUrl: {{ $root.Values.chartSources.airmCnpg | quote }}
+      airmCnpgChartVersion: {{ $root.Values.versions.airmCnpgChart | quote }}
+      airmRabbitmqChartUrl: {{ $root.Values.chartSources.airmRabbitmq | quote }}
+      airmRabbitmqChartVersion: {{ $root.Values.versions.airmRabbitmqChart | quote }}
+      {{ end -}}
+      {{ if eq $stage.name "08-management" -}}
+      airmApiChartUrl: {{ $root.Values.chartSources.airmApi | quote }}
+      airmApiChartVersion: {{ $root.Values.versions.airmApiChart | quote }}
+      airmImageTag: {{ $root.Values.airm.imageTag | quote }}
+      {{ end -}}
+      {{ if eq $stage.name "12-agent" -}}
+      airmAgentChartUrl: {{ required "chartSources.airmAgent is required for stage 12-agent" $root.Values.chartSources.airmAgent | quote }}
+      airmAgentChartVersion: {{ required "versions.airmAgentChart is required for stage 12-agent" $root.Values.versions.airmAgentChart | quote }}
+      airmImageTag: {{ required "airm.imageTag is required for stage 12-agent" $root.Values.airm.imageTag | quote }}
+      clusterName: {{ required "airm.clusterName is required for stage 12-agent" $root.Values.airm.clusterName | quote }}
+      {{ end -}}
+    {{- if ne $stage.name "00-preflight" }}
+    substituteFrom:
+      # Created dynamically by the stage 00 discovery Job. Keep optional for
+      # static catalog validation; dependsOn and the stage 01 readiness check
+      # prevent downstream installation before discovery completes at runtime.
+      - kind: ConfigMap
+        name: airm-discovered
+        optional: true
+    {{- end }}
+  {{- if $stage.dependsOn }}
+  dependsOn:
+  {{- range $dep := $stage.dependsOn }}
+    - name: {{ printf "%s-%s" $releaseName $dep | trunc 63 | trimSuffix "-" }}
+      namespace: {{ $releaseNamespace }}
+  {{- end }}
+  {{- end }}
+  {{- if eq $stage.name "00-preflight" }}
+  healthChecks:
+    - apiVersion: batch/v1
+      kind: Job
+      name: airm-discovery
+      namespace: {{ $releaseNamespace }}
+  {{- else if eq $stage.name "01-secrets" }}
+  healthChecks:
+    - apiVersion: batch/v1
+      kind: Job
+      name: airm-secret-init
+      namespace: {{ $releaseNamespace }}
+  {{- else if eq $stage.name "02-gateway" }}
+  healthChecks:
+    - apiVersion: batch/v1
+      kind: Job
+      name: airm-gateway
+      namespace: {{ $releaseNamespace }}
+  {{- else }}
+  {{- with $stage.healthChecks }}
+  healthChecks:
+  {{- range . }}
+    - apiVersion: {{ .apiVersion }}
+      kind: {{ .kind }}
+      name: {{ .name }}
+      namespace: {{ default $releaseNamespace .namespace }}
+  {{- end }}
+  {{- end }}
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- else }}
+{{- fail (printf "airm.mode %q is not implemented in this chart version; only all mode is supported" .Values.airm.mode) }}
+{{- end }}

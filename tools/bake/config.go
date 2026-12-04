@@ -23,13 +23,14 @@ type Version struct {
 	Version      string   `yaml:"version"`      // catalog version (dir under applications/<app>/)
 	Ref          string   `yaml:"ref"`          // pinned upstream git tag or commit
 	Overlays     []string `yaml:"overlays"`     // kustomize overlay paths to render, in order
-	AirgapImages []string `yaml:"airgapImages"` // images referenced only outside image: fields
+	AirgapImages []string `yaml:"airgapImages"` // images referenced only outside image: fields (scan lockfile)
+	ExtraImages  []string `yaml:"extraImages"`  // pinned extras not found by scan (e.g. UI tutorial runtimes)
 	Namespace    string   `yaml:"namespace"`    // bake-time kustomize namespace for split-namespace apps
 	Patches      []string `yaml:"patches"`      // repo-relative patches applied at bake time
 	Chart        *Chart   `yaml:"chart"`        // chart to generate (required; baked apps ship as charts)
 }
 
-// Chart is the generated Helm chart under charts/<app>/, which gives a baked app
+// Chart is the generated Helm chart under charts/<app>/<chart version>/, which gives a baked app
 // a configOverrides surface.
 type Chart struct {
 	Version    string     `yaml:"version"`    // Chart.yaml version (default: catalog version)

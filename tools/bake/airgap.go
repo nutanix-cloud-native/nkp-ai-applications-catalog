@@ -23,8 +23,12 @@ func (c *versionCtx) collectHiddenImages() error {
 	return nil
 }
 
-// Records the hidden images in helmrelease/extra-images.txt so the airgap
-// bundler mirrors them; with none, any stale file is removed.
+// Records hidden + declared extra images in helmrelease/extra-images.txt so the
+// airgap bundler mirrors them; with none, any stale file is removed.
+//
+// Merge order: existing file (manual pins), scan-discovered hiddenImages, then
+// versions[].extraImages from bake-apps.yaml (declarative pins that the
+// control-plane render never surfaces, e.g. UI tutorial runtimes).
 func (c *versionCtx) writeExtraImages() error {
 	path := filepath.Join(c.manifestsDir, extraImagesFilename)
 	var existing []string
@@ -34,7 +38,7 @@ func (c *versionCtx) writeExtraImages() error {
 		return err
 	}
 
-	merged := uniqueSorted(append(existing, c.hiddenImages...))
+	merged := uniqueSorted(append(append(existing, c.hiddenImages...), c.ver.ExtraImages...))
 	if len(merged) == 0 {
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 			return err

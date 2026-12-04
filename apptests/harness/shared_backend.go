@@ -10,17 +10,18 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Masterminds/semver/v3"
+	"github.com/mesosphere/kommander-applications/apptests/catalog"
 	appsv1 "k8s.io/api/apps/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/wait"
 	ctrlClient "sigs.k8s.io/controller-runtime/pkg/client"
-
-	"github.com/nutanix-cloud-native/nkp-catalog-tests/catalog"
 )
 
 const disableChartDigestTracking = "--feature-gates=DisableChartDigestTracking=true"
 
-// sharedBackend adapts nkp-catalog-tests/catalog to the Backend interface.
+// sharedBackend adapts the shared NKP apptests harness (currently provided by
+// the kommander-applications module) to the Backend interface.
 type sharedBackend struct{}
 
 //nolint:gochecknoinits // wires the default backend before tests run
@@ -131,11 +132,10 @@ func (b *sharedBackend) InstallPreviousVersion(ctx context.Context, name string)
 }
 
 func (b *sharedBackend) UpgradeApp(ctx context.Context, name string) error {
-	return b.app(name).Upgrade(ctx, catalog.Env)
-}
-
-func (b *sharedBackend) app(name string) *catalog.App {
-	return catalog.NewAppScenario(name, b.AppVersion()).(*catalog.App)
+	// Apply the version under test explicitly. catalog.App.Upgrade falls back to
+	// the lexicographically last directory, which breaks for versions like
+	// milvus-operator 1.3.6 vs 1.3.13.
+	return catalog.NewAppScenario(name, b.AppVersion()).Install(ctx, catalog.Env)
 }
 
 // Gets the version just before 'current' (or the second-to-latest) for upgrade tests.
@@ -150,9 +150,17 @@ func previousVersion(name, current string) (string, error) {
 		}
 		return versions[len(versions)-2], nil
 	}
+	curr, err := semver.NewVersion(current)
+	if err != nil {
+		return "", fmt.Errorf("app %q current version %q is not semver: %w", name, current, err)
+	}
 	prev := ""
 	for _, v := range versions {
-		if v < current {
+		vv, err := semver.NewVersion(v)
+		if err != nil {
+			continue
+		}
+		if vv.LessThan(curr) {
 			prev = v // versions are ascending, so the last match is the closest prior
 		}
 	}
@@ -162,7 +170,21 @@ func previousVersion(name, current string) (string, error) {
 	return prev, nil
 }
 
-// appVersionDirs returns an app's version directory names, sorted ascending.
+// LatestVersion returns the highest version directory of an app, in the same
+// order previousVersion uses.
+func LatestVersion(name string) (string, error) {
+	versions, err := appVersionDirs(name)
+	if err != nil {
+		return "", err
+	}
+	if len(versions) == 0 {
+		return "", fmt.Errorf("app %q has no version directories", name)
+	}
+	return versions[len(versions)-1], nil
+}
+
+// appVersionDirs returns an app's version directory names, sorted ascending by
+// semver (with lexicographic fallback for non-semver names).
 // Only real subdirectories count; files and dot-prefixed entries (for example
 // .catalog-source.yaml) are catalog metadata, not versions.
 func appVersionDirs(name string) ([]string, error) {
@@ -180,8 +202,18 @@ func appVersionDirs(name string) ([]string, error) {
 			versions = append(versions, e.Name())
 		}
 	}
-	slices.Sort(versions)
+	slices.SortFunc(versions, compareVersionStrings)
 	return versions, nil
+}
+
+// compareVersionStrings orders version directory names by semver when possible.
+func compareVersionStrings(a, b string) int {
+	va, erra := semver.NewVersion(a)
+	vb, errb := semver.NewVersion(b)
+	if erra != nil || errb != nil {
+		return strings.Compare(a, b)
+	}
+	return va.Compare(vb)
 }
 
 // appDir resolves applications/<name> from wherever the tests run.
