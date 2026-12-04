@@ -23,6 +23,10 @@ default:
 generate-app appname version: nkp-cli
   "{{ NKP_CLI }}" generate catalog-repository --apps={{ appname }}={{ version }}
 
+# Regenerate .github/app-labeler.yaml (e2e-<app> labels for applications/*)
+generate-e2e-labeler:
+  ./scripts/generate-e2e-labeler.sh
+
 # ---------- Checks ----------
 
 # Run pre-commit hooks and gitlint

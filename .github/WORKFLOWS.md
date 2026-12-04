@@ -93,6 +93,14 @@ Triggered manually from the Actions tab. Runs a full Black Duck (Synopsys) secur
 
 ---
 
+## E2E PR auto-labeling
+
+**Workflow: [e2e-labeler.yaml](workflows/e2e-labeler.yaml)**
+
+On pull requests that change `applications/**`, regenerates `.github/app-labeler.yaml` from `applications/*` and runs [actions/labeler](https://github.com/actions/labeler) to add `e2e-<app>` labels. That mirrors mesosphere/kommander’s `kapps-labeler` and feeds [e2e.yaml](workflows/e2e.yaml) (which runs on `labeled`).
+
+---
+
 ## Summary
 
 | Trigger | Workflows that run |
