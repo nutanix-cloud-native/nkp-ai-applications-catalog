@@ -28,6 +28,7 @@ var deploymentGVK = schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: 
 var dependencyProvisioners = map[string]func(context.Context) error{
 	"agent-sandbox": provisionAgentSandbox,
 	"cert-manager":  provisionCertManager,
+	"clearml":       provisionClearML,
 	"istio-helm":    provisionIstioCRDs,
 	"kuberay":       provisionKubeRay,
 }
@@ -132,6 +133,23 @@ func provisionKubeRay(ctx context.Context) error {
 	return harness.WaitForCondition(
 		ctx, harness.Default.Client(), helmReleaseGVK,
 		harness.Default.Namespace(), "kuberay", "Ready",
+		helmReleaseReadyTimeout, harness.Default.PollInterval(),
+	)
+}
+
+// provisionClearML installs the ClearML catalog app dependency so downstream
+// apps like clearml-serving can reconcile their CRs in E2E.
+func provisionClearML(ctx context.Context) error {
+	version, err := harness.LatestVersion("clearml")
+	if err != nil {
+		return err
+	}
+	if err := harness.Default.InstallApp(ctx, "clearml", version); err != nil {
+		return err
+	}
+	return harness.WaitForCondition(
+		ctx, harness.Default.Client(), helmReleaseGVK,
+		harness.Default.Namespace(), "clearml", "Ready",
 		helmReleaseReadyTimeout, harness.Default.PollInterval(),
 	)
 }
