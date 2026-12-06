@@ -22,7 +22,6 @@ var enabledApps = []string{
 	"kuberay",
 	"ray-cluster",
 	"clearml",
-	"clearml-serving",
 	"agent-sandbox",
 	"openshell",
 }
