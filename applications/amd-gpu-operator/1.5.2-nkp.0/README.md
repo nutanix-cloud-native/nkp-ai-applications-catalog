@@ -2,10 +2,8 @@
 
 NKP catalog component for the [AMD GPU Operator](https://github.com/ROCm/gpu-operator) v1.5.1.
 
-> **Note:** v1.5.1 is a maintenance release built on the v1.5.0 feature set. It bumps the
-> operator controller, utils, and device metrics exporter images to `v1.5.1`, and the DRA driver
-> to `v1.0.1`. DRA driver `v1.0.1` is required with amdgpu driver `6.19.14` / release `31.40`
-> and later. The device plugin (`1.31.0.10`), KMM (`v1.0.0`), and NFD (`v0.18.3`) components are unchanged.
+> **Note:** v1.5.2-nkp.0 is NKP specific maintenance release built on the v1.5.1 feature set. It bumps the
+> device plugin images to `1.31.0.12` and device metrics exporter images to `v1.5.4`.
 
 ## Architecture
 
