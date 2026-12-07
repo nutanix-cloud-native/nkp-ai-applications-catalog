@@ -10,6 +10,7 @@ applications:
       - oci://<registry-url>/nkp-ai-applications-catalog/amd-resource-manager:2.0.0
       - oci://<registry-url>/nkp-ai-applications-catalog/clearml-serving:1.6.2
       - oci://<registry-url>/nkp-ai-applications-catalog/clearml:7.15.0
+      - oci://<registry-url>/nkp-ai-applications-catalog/dynamo:1.7.0
       - oci://<registry-url>/nkp-ai-applications-catalog/jupyterhub:4.3.2
       - oci://<registry-url>/nkp-ai-applications-catalog/jupyterhub:4.4.5
       - oci://<registry-url>/nkp-ai-applications-catalog/kai-scheduler:0.15.2
@@ -122,6 +123,12 @@ applications:
       - docker.io/bitnamilegacy/zookeeper:3.8.1-debian-11-r6
       - docker.io/clearml/clearml-serving-inference:latest
       - docker.io/clearml/clearml-serving-statistics:latest
+  - name: dynamo
+    version: 1.7.0
+    images:
+      - oci://ghcr.io/nutanix-cloud-native/charts/dynamo-platform:1.7.0
+      - docker.io/library/python:3.12-slim
+      - nvcr.io/nvidia/ai-dynamo/kubernetes-operator:1.7.0
   - name: jupyterhub
     version: 4.3.2
     images:
