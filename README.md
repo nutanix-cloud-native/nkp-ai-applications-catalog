@@ -443,6 +443,8 @@ These apps demonstrate catalog composability and dependency flow. See [docs/demo
 | vllm | 0.1.1 | `oci://ghcr.io/nutanix-cloud-native/charts/vllm` | High-throughput inference and serving engine for large language models |
 | flowise | 6.0.0 | `oci://ghcr.io/nutanix-cloud-native/charts/flowise` | Drag-and-drop UI to build customized LLM flows with LangChain |
 | open-webui | 16.0.0 | `oci://ghcr.io/nutanix-cloud-native/charts/open-webui` | Self-hosted web interface for LLMs with Ollama and OpenAI-compatible APIs |
+| runai-control-plane | 3.0.20 | `oci://ghcr.io/nutanix-cloud-native/nkp-ai-applications-catalog/charts/control-plane` | NVIDIA Run:ai self-hosted control plane (UI, API, multi-cluster management) |
+| runai-cluster | 3.0.20 | `oci://ghcr.io/nutanix-cloud-native/nkp-ai-applications-catalog/charts/runai-cluster` | NVIDIA Run:ai cluster components (operator, scheduler, workload controllers) |
 
 ## Scripts & Justfile
 
