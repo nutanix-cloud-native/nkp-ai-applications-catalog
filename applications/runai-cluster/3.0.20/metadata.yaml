@@ -53,12 +53,18 @@ overview: |
      ```
 
   3. If the control plane certificate is signed by a private CA (the default
-     for the **NVIDIA Run:ai Control Plane** app), create the CA secret. CA trust
-     is already enabled:
+     for the **NVIDIA Run:ai Control Plane** app), create and label the CA
+     secret before installing so Run:ai also replicates it into project
+     namespaces. CA trust is already enabled:
 
      ```
+     kubectl create namespace runai --dry-run=client -o yaml | kubectl apply -f -
      kubectl create secret generic runai-ca-cert -n runai \
        --from-file=runai-ca.pem=/path/to/ca.pem
+     kubectl label secret runai-ca-cert -n runai \
+       run.ai/cluster-wide=true \
+       run.ai/name=runai-ca-cert \
+       --overwrite
      ```
 
   4. If images are mirrored to a private registry, create the
