@@ -1,0 +1,35 @@
+name: E2E PR Labeler
+
+# Mirrors mesosphere/kommander kapps-labeler: when applications/<app>/** changes,
+# auto-add e2e-<app> so .github/workflows/e2e.yaml runs install/upgrade for that app.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "applications/**"
+
+concurrency:
+  group: e2e-labeler-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  label-pr:
+    name: Label e2e apps
+    runs-on: self-hosted-nutanix-xsmall
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+
+      # Regenerate from applications/* so brand-new apps on this PR are labeled
+      # even if .github/app-labeler.yaml on the base branch is stale.
+      - name: Generate e2e labeler config
+        run: ./scripts/generate-e2e-labeler.sh
+
+      - name: Apply e2e-<app> labels for changed applications
+        uses: actions/labeler@v5
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          configuration-path: .github/app-labeler.yaml
+          sync-labels: false
