@@ -1,0 +1,84 @@
+# dynamo
+
+NVIDIA Dynamo Platform operator for distributed LLM inference on NKP.
+
+## Chart Source
+
+| Field | Value |
+|-------|-------|
+| Chart OCI URL | `oci://ghcr.io/nutanix-cloud-native/charts/dynamo-platform` |
+| Chart tag | `1.7.0` |
+| Helm release name | `dynamo-platform` |
+| Target namespace | `dynamo-system` |
+
+The chart reference and pinned tag are defined in
+`helmrelease/helmrelease.yaml`.
+
+## Default Configuration
+
+Bare-minimum install: only the cluster-wide Dynamo operator, its webhooks, and
+the mandatory upgrade-path preflight Job. Everything else is disabled:
+
+- **NATS** (chart default): optional; the default request and event planes use
+  TCP and ZMQ, so KV-aware routing works without it.
+- **etcd** (chart default): not needed; workers are discovered through the
+  Kubernetes API.
+- **Grove and KAI Scheduler** (chart default): only needed for multinode
+  deployments and gang scheduling.
+- **Snapshot** (chart default): worker checkpoint/restore, an advanced feature
+  not needed to serve models.
+- **Operator metrics Service, ServiceMonitor, and component PodMonitors**
+  (`helmrelease/cm.yaml`): NKP Prometheus only scrapes monitors labeled
+  `prometheus.kommander.d2iq.io/select: "true"`, which the chart does not set,
+  so the defaults would create monitors that are never scraped. Enable them
+  with that label through configuration overrides if metrics or the Planner are
+  needed.
+- **GPU-discovery RBAC** (`helmrelease/cm.yaml`): in cluster-wide mode it only
+  adds a ClusterRole duplicating node access the operator's main ClusterRole
+  already has.
+
+## Dependencies
+
+No hard dependencies are declared. `nvidia-gpu-operator` is a soft dependency
+because Dynamo workloads need GPU nodes. The NKP GPU Operator allocates GPUs
+through DRA (DeviceClass `gpu.nvidia.com`) with the device plugin disabled, so
+DGD workers must request GPUs with a `ResourceClaimTemplate` instead of
+`nvidia.com/gpu` resource limits.
+
+## Validation Notes
+
+- `nkpVersionSupport` is `>=2.21.0`.
+- The operator applies its CRDs through a `crd-apply` init container, not the
+  chart's `crds/` directory. CRDs are not removed on uninstall.
+- `allowMultipleInstances` is `false`; upstream supports one cluster-wide
+  operator per cluster.
+- The preflight Job `dynamo-platform-dynamo-operator-check-upgrade-path`
+  carries `helm.sh/hook-output-log-policy: hook-failed`. helm-controller before
+  v1.7.0 (Flux v2.10) panics when a hook with this annotation fails
+  ([fluxcd/helm-controller#1562](https://github.com/fluxcd/helm-controller/issues/1562),
+  fixed in [#1604](https://github.com/fluxcd/helm-controller/pull/1604)), and
+  the controller restarts repeatedly while the hook keeps failing, blocking
+  every HelmRelease on the cluster. NKP 2.20 ships helm-controller v1.6.5. The
+  HelmRelease post-renderer strips the annotation; nothing is lost because
+  helm-controller does not surface hook logs. Read a failed preflight with
+  `kubectl logs -n dynamo-system job/dynamo-platform-dynamo-operator-check-upgrade-path`.
+  Post-renderers only apply to hooks under Helm v4 (NKP 2.18+). Remove the
+  patch once the minimum supported NKP ships helm-controller v1.7.0 or later.
+
+## Testing
+
+- `nkp validate catalog-repository` passes for Kubernetes 1.34, 1.35, and 1.36.
+- Installed on an NKP 2.20 CPU-only workload cluster (Kubernetes 1.37). A
+  mocker DGD (upstream `examples/backends/mocker/deploy/agg.yaml`) reached
+  Ready, and the frontend served `/v1/models` and `/v1/chat/completions`. This
+  covers the operator, CRDs, webhooks, DGD reconciliation, Kubernetes-based
+  discovery, and the OpenAI-compatible API path.
+- Not tested: real-GPU inference (vLLM, SGLang, TensorRT-LLM) and DRA GPU
+  allocation, multinode serving, the Planner, upgrades, and air-gapped
+  installs.
+
+## Links
+
+- [Dynamo Kubernetes installation guide](https://docs.nvidia.com/dynamo/latest/kubernetes/installation/install-dynamo)
+- [Dynamo project](https://github.com/ai-dynamo/dynamo)
+- [Platform chart README](https://github.com/ai-dynamo/dynamo/tree/v1.7.0/deploy/helm/charts/platform)

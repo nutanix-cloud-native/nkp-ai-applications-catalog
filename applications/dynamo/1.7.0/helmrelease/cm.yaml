@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ${releaseName}-${appVersion}-defaults
+  namespace: ${releaseNamespace}
+data:
+  values.yaml: |
+    ---
+    # Operator only. Optional subcharts (NATS, etcd, Grove, KAI Scheduler,
+    # Snapshot) are already disabled by the chart defaults.
+    dynamo-operator:
+      metricsService:
+        enabled: false
+      dynamo:
+        metrics:
+          podMonitors:
+            enabled: false
+      gpuDiscovery:
+        enabled: false
+---

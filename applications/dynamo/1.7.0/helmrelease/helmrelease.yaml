@@ -1,0 +1,55 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: ${releaseName}-${appVersion}-chart
+  namespace: ${releaseNamespace}
+spec:
+  interval: 24h
+  ref:
+    tag: 1.7.0
+  url: oci://ghcr.io/nutanix-cloud-native/charts/dynamo-platform
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: dynamo
+  namespace: ${releaseNamespace}
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: ${releaseName}-${appVersion}-chart
+    namespace: ${releaseNamespace}
+  # Pinned so resource names stay stable across catalog versions; the chart's
+  # upgrade-path preflight locates the running operator by these names.
+  releaseName: dynamo-platform
+  install:
+    crds: CreateReplace
+    createNamespace: true
+    remediation:
+      retries: 30
+    timeout: 10m0s
+  interval: 15s
+  targetNamespace: dynamo-system
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 30
+    timeout: 10m0s
+  valuesFrom:
+    - kind: ConfigMap
+      name: ${releaseName}-${appVersion}-defaults
+  # helm-controller before v1.7.0 (Flux v2.10) panics when a hook annotated with
+  # helm.sh/hook-output-log-policy fails (fluxcd/helm-controller#1562), and keeps
+  # restarting while the hook keeps failing, blocking every HelmRelease on the
+  # cluster. Strip the annotation from the chart's preflight hook Jobs; failed
+  # Job logs remain readable with kubectl. Hooks are only post-rendered by
+  # Helm v4 (NKP 2.18+).
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              annotationSelector: helm.sh/hook-output-log-policy
+            patch: |
+              - op: remove
+                path: /metadata/annotations/helm.sh~1hook-output-log-policy
+---
