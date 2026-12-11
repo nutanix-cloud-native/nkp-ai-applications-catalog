@@ -286,3 +286,41 @@ allModeStages:
       - apiVersion: batch/v1
         kind: Job
         name: airm-post-install
+
+# ---------------------------------------------------------------------------
+# NKP-specific additions. Everything above this line mirrors upstream AIRM
+# chart values. Keep this section below it so AIRM version upgrades only touch
+# the upstream part. Nothing in this section is read by AIRM itself.
+# ---------------------------------------------------------------------------
+nkp:
+  metrics:
+    # GPU metrics field prefix bridge.
+    # AIRM queries the unprefixed AMD device-metrics-exporter names (for example
+    # gpu_gfx_activity) and cannot be configured to use a prefix. When the AMD GPU
+    # Operator's exporter config sets CommonConfig.MetricsFieldPrefix (for example
+    # "amd_"), set fieldPrefix to the same value at install time. The chart then
+    # renders a PrometheusRule of recording rules that copy <prefix><field> to
+    # <field>, so AIRM finds its series. Defaults to "amd_" to match the shipped
+    # amd-gpu-operator config. Set to "" if the GPU Operator's MetricsFieldPrefix is
+    # empty or different, or the rules will copy missing series.
+    fieldPrefix: "amd_"
+    # Labels that must match the kube-prometheus-stack Prometheus ruleSelector so
+    # the operator loads the bridge rules. Verify with:
+    #   kubectl get prometheus -A -o jsonpath='{range .items[*]}{.spec.ruleSelector}{"\n"}{end}'
+    ruleLabels:
+      release: kube-prometheus-stack
+    # Exporter fields that AIRM queries. Must match the unprefixed names in
+    # apps/api/airm/app/metrics/constants.py. Review on every AIRM upgrade: add a field
+    # if AIRM starts querying it, remove one if it stops. Overridable at install time.
+    bridgedFields:
+      - gpu_gfx_activity
+      - gpu_junction_temperature
+      - gpu_memory_temperature
+      - gpu_package_power
+      - gpu_average_package_power
+      - gpu_used_vram
+      - gpu_total_vram
+      - gpu_clock
+      - pcie_bandwidth
+      - pcie_speed
+      - pcie_max_speed
