@@ -41,9 +41,10 @@ spec:
   # helm-controller before v1.7.0 (Flux v2.10) panics when a hook annotated with
   # helm.sh/hook-output-log-policy fails (fluxcd/helm-controller#1562), and keeps
   # restarting while the hook keeps failing, blocking every HelmRelease on the
-  # cluster. Strip the annotation from the chart's preflight hook Jobs; failed
+  # cluster. NKP 2.21 (kommander-flux 2.9.5) currently ships helm-controller
+  # v1.6.5. Strip the annotation from the chart's preflight hook Jobs; failed
   # Job logs remain readable with kubectl. Hooks are only post-rendered by
-  # Helm v4 (NKP 2.18+).
+  # Helm v4 (NKP 2.18+). Remove once NKP 2.21 ships helm-controller >= v1.7.0.
   postRenderers:
     - kustomize:
         patches:

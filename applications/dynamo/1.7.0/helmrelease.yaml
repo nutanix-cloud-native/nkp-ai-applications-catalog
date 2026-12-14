@@ -4,7 +4,7 @@ metadata:
   name: ${releaseName}-helmrelease
   namespace: ${releaseNamespace}
 spec:
-  interval: 24h
+  interval: 6h0m0s
   path: ./helmrelease
   postBuild:
     substitute:
@@ -17,6 +17,6 @@ spec:
     kind: OCIRepository
     name: ${releaseName}-source
     namespace: ${releaseNamespace}
-  timeout: 1m0s
+  timeout: 10m0s
   wait: true
 ---

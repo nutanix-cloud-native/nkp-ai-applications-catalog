@@ -36,13 +36,13 @@ overview: |
 
   **Uninstall**
 
-  Dynamo CRDs are applied by the operator and remain after uninstall, together with any DGD resources. Remove the retained preflight resources and the CRDs manually when retiring Dynamo:
+  Dynamo CRDs are applied by the operator and remain after uninstall, together with any `DynamoGraphDeployment` (DGD) and `DynamoGraphDeploymentRequest` (DGDR) resources. Remove the retained preflight resources and the CRDs manually when retiring Dynamo (warning: deleting the CRDs permanently deletes all DGD and DGDR resources across the cluster):
 
   ```
   kubectl delete job,serviceaccount,role,rolebinding \
     dynamo-platform-dynamo-operator-check-upgrade-path \
     -n dynamo-system --ignore-not-found
-  kubectl get crd | grep "dynamo.*nvidia.com"
+  kubectl get crd -o name | grep 'dynamo.*nvidia.com' | xargs kubectl delete
   ```
 
   **Resources**

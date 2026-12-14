@@ -6,6 +6,8 @@ NVIDIA Dynamo Platform operator for distributed LLM inference on NKP.
 
 | Field | Value |
 |-------|-------|
+| Upstream Helm repo | `https://helm.ngc.nvidia.com/nvidia/ai-dynamo` |
+| Upstream chart | `dynamo-platform` |
 | Chart OCI URL | `oci://ghcr.io/nutanix-cloud-native/charts/dynamo-platform` |
 | Chart tag | `1.7.0` |
 | Helm release name | `dynamo-platform` |
@@ -58,23 +60,24 @@ DGD workers must request GPUs with a `ResourceClaimTemplate` instead of
   ([fluxcd/helm-controller#1562](https://github.com/fluxcd/helm-controller/issues/1562),
   fixed in [#1604](https://github.com/fluxcd/helm-controller/pull/1604)), and
   the controller restarts repeatedly while the hook keeps failing, blocking
-  every HelmRelease on the cluster. NKP 2.20 ships helm-controller v1.6.5. The
-  HelmRelease post-renderer strips the annotation; nothing is lost because
-  helm-controller does not surface hook logs. Read a failed preflight with
+  every HelmRelease on the cluster. NKP 2.20 and current NKP 2.21 builds
+  (`kommander-flux` 2.9.5) ship helm-controller v1.6.5. The HelmRelease
+  post-renderer strips the annotation; nothing is lost because helm-controller
+  does not surface hook logs. Read a failed preflight with
   `kubectl logs -n dynamo-system job/dynamo-platform-dynamo-operator-check-upgrade-path`.
   Post-renderers only apply to hooks under Helm v4 (NKP 2.18+). Remove the
-  patch once the minimum supported NKP ships helm-controller v1.7.0 or later.
+  patch once NKP 2.21 (the minimum supported NKP) ships helm-controller v1.7.0
+  or later.
 
 ## Testing
 
 - `nkp validate catalog-repository` passes for Kubernetes 1.34, 1.35, and 1.36.
-- Installed on an NKP 2.20 CPU-only workload cluster (Kubernetes 1.37). A
-  mocker DGD (upstream `examples/backends/mocker/deploy/agg.yaml`) reached
-  Ready, and the frontend served `/v1/models` and `/v1/chat/completions`. This
-  covers the operator, CRDs, webhooks, DGD reconciliation, Kubernetes-based
-  discovery, and the OpenAI-compatible API path.
-- Not tested: real-GPU inference (vLLM, SGLang, TensorRT-LLM) and DRA GPU
-  allocation, multinode serving, the Planner, upgrades, and air-gapped
+- Installed and tested on an NKP 2.21 workload cluster with GPUs (and previously
+  with the upstream mocker DGD on an NKP 2.20 CPU-only cluster). Verified
+  operator installation, CRDs, webhooks, DGD reconciliation, Kubernetes-based
+  discovery, GPU-backed inference, and the OpenAI-compatible API path
+  (`/v1/models` and `/v1/chat/completions`).
+- Not tested: multinode serving, the Planner, upgrades, and air-gapped
   installs.
 
 ## Links
