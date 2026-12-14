@@ -1,0 +1,33 @@
+{{- /*
+  Metrics field prefix bridge.
+
+  Rendered only when nkp.metrics.fieldPrefix is set. AMD Device Metrics Exporter
+  publishes <prefix><field> (for example amd_gpu_gfx_activity) when its
+  CommonConfig.MetricsFieldPrefix is set. AIRM queries <field> (gpu_gfx_activity).
+  These recording rules copy each prefixed series to its unprefixed name. Labels
+  are preserved, and the prefixed originals remain for GPU operator dashboards.
+*/ -}}
+{{- $prefix := .Values.nkp.metrics.fieldPrefix | default "" -}}
+{{- if $prefix }}
+{{- if not (regexMatch "^[a-zA-Z_][a-zA-Z0-9_]*$" $prefix) }}
+{{- fail (printf "nkp.metrics.fieldPrefix %q must match ^[a-zA-Z_][a-zA-Z0-9_]*$" $prefix) }}
+{{- end }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: airm-metrics-field-prefix
+  namespace: {{ include "amd-resource-manager.releaseNamespace" . }}
+  labels:
+    {{- include "amd-resource-manager.labels" . | nindent 4 }}
+    {{- with .Values.nkp.metrics.ruleLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: airm-metrics-field-prefix.rules
+      rules:
+        {{- range .Values.nkp.metrics.bridgedFields }}
+        - record: {{ . }}
+          expr: {{ printf "%s%s" $prefix . }}
+        {{- end }}
+{{- end }}
