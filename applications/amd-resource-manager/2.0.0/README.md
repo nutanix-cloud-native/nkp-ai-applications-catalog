@@ -176,6 +176,39 @@ into running workloads. Workload scheduling, job execution, and inference
 service reconciliation require the corresponding controllers and are planned
 for separate integration and validation.
 
+## GPU Metrics Field Prefix
+
+AIRM queries the unprefixed AMD Device Metrics Exporter names, such as
+`gpu_gfx_activity`. If the AMD GPU Operator's exporter config sets
+`CommonConfig.MetricsFieldPrefix` (for example `amd_`), the exporter publishes
+`amd_gpu_gfx_activity` instead, and AIRM dashboards show no data.
+
+To bridge this without changing AIRM, set the same prefix at install time with
+`configOverrides` (`nkp.metrics.fieldPrefix`). The chart then renders a
+`PrometheusRule` named `airm-metrics-field-prefix` in the release namespace.
+It holds recording rules that copy each `<prefix><field>` series to `<field>`.
+Labels are preserved, and the prefixed originals remain for the GPU Operator
+dashboards.
+
+```yaml
+nkp:
+  metrics:
+    fieldPrefix: amd_
+```
+
+Requirements and notes:
+
+- The value must equal the GPU Operator's `MetricsFieldPrefix`. The chart
+  default is `amd_`, which matches the shipped amd-gpu-operator config. Set it
+  to `""` when the GPU Operator uses no prefix. Empty renders nothing.
+- The `PrometheusRule` must match the Prometheus `ruleSelector`. On the NKP
+  cluster checked, the selector is `release: kube-prometheus-stack`, the default
+  in `nkp.metrics.ruleLabels`.
+- Prometheus only reads rules in its own namespace (`ruleNamespaceSelector: {}`).
+  On the checked cluster that is `kommander`, so the rule must be rendered there.
+  The chart currently renders into the release namespace, which is not handled yet.
+- The recording rules add one evaluation interval (typically 30s) of latency.
+
 ## Access and Credentials
 
 The default endpoints use the domain selected by preflight discovery:

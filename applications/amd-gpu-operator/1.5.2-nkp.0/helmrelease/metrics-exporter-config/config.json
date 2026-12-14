@@ -266,7 +266,8 @@
       "GPU_CPER_MAX_AGE": ""
     },
     "ExtraPodLabels": {
-      "WORKLOAD_ID": "amd-workload-id",
+      "WORKLOAD_ID": "airm.silogen.ai/workload-id",
+      "PROJECT_ID": "airm.silogen.ai/project-id",
       "USERGROUP_ID": "amd-usergroup-id"
     },
     "ProfilerMetrics": {
