@@ -65,6 +65,10 @@ spec:
       keycloakOsShellTag: {{ $root.Values.keycloak.images.osShell.tag | quote }}
       {{ end -}}
       {{ if eq $stage.name "05b-infrastructure" -}}
+      {{- if not (has $root.Values.cnpg.hibernation (list "on" "off")) }}
+      {{- fail (printf "cnpg.hibernation must be \"on\" or \"off\", got %q" $root.Values.cnpg.hibernation) }}
+      {{- end }}
+      cnpgHibernation: {{ $root.Values.cnpg.hibernation | quote }}
       airmCnpgChartUrl: {{ $root.Values.chartSources.airmCnpg | quote }}
       airmCnpgChartVersion: {{ $root.Values.versions.airmCnpgChart | quote }}
       airmRabbitmqChartUrl: {{ $root.Values.chartSources.airmRabbitmq | quote }}

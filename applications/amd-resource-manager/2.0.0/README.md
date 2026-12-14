@@ -354,13 +354,14 @@ Removing or reinstalling this application does not clear its state. The followin
 |---|---|
 | Kaiwo and AIM Engine CRDs, and every custom resource stored under them | Stage `07a-agent-crd-definitions` uses `prune: false` and `force: false` |
 | `KaiwoQueueConfig/kaiwo` seed and its quota state | Created by a script in stage `07b`, not managed by Flux. It is never modified, and AIRM adds a finalizer to it. |
-| AIRM PostgreSQL (CloudNativePG) data and the AIRM database | Persistent volume claims in the `airm` namespace |
-| RabbitMQ data, vhosts, users, and queues | Persistent volume claims in the `airm` namespace |
-| Keycloak realm, users, and data | Persistent volume claims in the `keycloak` namespace |
+| AIRM PostgreSQL (CloudNativePG) data and the AIRM database | HelmRelease `airm-infra-cnpg` is prune-disabled, so the CNPG Cluster stays. Its PVCs stay too: CNPG sets the Cluster as the owner of its PVCs, so deleting the Cluster would delete them. Set `cnpg.hibernation: "on"` before uninstalling. That removes the database pods and keeps the Cluster and PVCs. |
+| RabbitMQ data, vhosts, users, and queues | The RabbitMQ StatefulSet is patched to `whenDeleted: Retain`, so its PVCs in the `airm` namespace stay when the cluster is removed. The pods are removed. |
+| Keycloak data | PVC `data-keycloak-postgresql-0` in the `keycloak` namespace. The StatefulSet doesn't delete its PVC, and the namespace is prune-disabled. The Keycloak pods are removed. |
 | Generated Secrets: `airm-user-credentials`, `airm-rabbitmq-admin`, `airm-rabbitmq-common-vhost-user`, `airm-cnpg-user`, `airm-cnpg-superuser`, `airm-secrets-airm`, `keycloak-kcadmin` | Stage `01-secrets` keeps existing Secrets on retries |
-| RabbitMQ Cluster Operator CRDs (`rabbitmq.com`) | Stage `05a-operators` uses `prune: false` and `force: false` |
+| RabbitMQ Cluster Operator CRDs (`rabbitmq.com`) | The CRDs carry `kustomize.toolkit.fluxcd.io/prune: disabled`, so removal keeps them and any `RabbitmqCluster` stored under them. The operator Deployment is removed. |
 | Project namespaces (labelled `airm.silogen.ai/project-id`) | AIRM creates them, not Flux, so removing the AppDeployment doesn't remove them. A new project with the same name fails with `namespace already exists`. |
-| HelmReleases `airm-keycloak` (stage `03a-keycloak`), `airm-infra-cnpg` and `airm-infra-rabbitmq` (stage `05b-infrastructure`), and their `sh.helm.release.v1.*` Secrets in the release namespace | Those stages use `prune: false`, so removing the AppDeployment leaves these objects behind. Helm still records them as installed, so a reinstall reports `in sync` and doesn't recreate the workloads. |
+| HelmRelease `airm-infra-cnpg`, its OCIRepository, and the `sh.helm.release.v1.airm-infra-cnpg.*` Secret | Prune-disabled, so the CNPG release and Cluster stay. The pods stop only with `cnpg.hibernation: "on"`. A reinstall reuses the existing release. |
+| The `airm` and `keycloak` namespaces | Prune-disabled (`keycloak` namespace) or created by the chart with `helm.sh/resource-policy: keep` (`airm`). They keep the PVCs. |
 
 A normal reinstall works. When the AIRM database, the `airm-rabbitmq-common-vhost-user` Secret, and the registration are all still present, stage `09-bootstrap` finds the existing registration and exits without changes.
 
@@ -385,7 +386,29 @@ The order matters. The seed and project cleanup need the AIRM API, and deleting 
    kubectl delete kaiwoqueueconfig kaiwo
    ```
 
-3. **Delete the AppDeployment.** The AppDeployment owns the catalog HelmRelease and the stage Kustomizations. Deleting only those objects doesn't work, because the AppDeployment recreates them. Find its name first, then delete it:
+3. **Uninstall while keeping the data (recommended).** Do this before deleting the AppDeployment:
+
+   a. Set `cnpg.hibernation` to `"on"` in the AMD Resource Manager configuration overrides, using the same ConfigMap and `--add-cluster-config-overrides` mechanism as the install (see the install section above). The values file is:
+
+      ```yaml
+      cnpg:
+        hibernation: "on"
+      ```
+
+      The exact `nkp` command for updating an existing AppDeployment's overrides is not verified here. Check it on a test cluster first.
+
+   b. Wait for the AIRM PostgreSQL pods to stop. The PVCs and the CNPG Cluster stay:
+
+      ```
+      kubectl get pods -n airm -l cnpg.io/cluster=airm-infra-cnpg-cnpg
+      kubectl get pvc -n airm -l cnpg.io/cluster=airm-infra-cnpg-cnpg
+      ```
+
+   c. Continue with step 3a to delete the AppDeployment. The CNPG HelmRelease, Cluster, and PVCs stay because its prune is disabled.
+
+   Hibernation is not verified on this CNPG operator build. Test it on a cluster without data first.
+
+3a. **Delete the AppDeployment.** The AppDeployment owns the catalog HelmRelease and the stage Kustomizations. Deleting only those objects doesn't work, because the AppDeployment recreates them. Find its name first, then delete it:
 
    ```
    kubectl get appdeployment -n kommander | grep -E 'amd|airm'
@@ -398,7 +421,7 @@ The order matters. The seed and project cleanup need the AIRM API, and deleting 
    kubectl get kustomization,helmrelease -n kommander | grep -E 'amd-resource|airm|keycloak'
    ```
 
-4. **Delete the stage HelmReleases and their Helm release records.** Stages with `prune: false` leave these behind, and a stale record makes the next install report `in sync` without recreating the workloads.
+4. **Delete the stage HelmReleases and their Helm release records.** `airm-infra-cnpg` is prune-disabled, so the AppDeployment deletion leaves it behind. Its CNPG Cluster stays too. A stale record makes the next install report `in sync` without recreating the workloads. This is a reset, so the deletion below also deletes the CNPG Cluster and its PVCs. Only run it after you have confirmed you don't need the data.
 
    ```
    kubectl delete helmrelease airm-infra-cnpg airm-infra-rabbitmq airm-keycloak airm-management airm-agent -n kommander --ignore-not-found

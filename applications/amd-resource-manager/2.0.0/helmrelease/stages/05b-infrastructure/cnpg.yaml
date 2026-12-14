@@ -25,8 +25,6 @@ metadata:
   namespace: ${releaseNamespace}
   annotations:
     airm.nutanix.com/chart-version: ${airmCnpgChartVersion}
-    # Flux never prunes this source. Pruning it would uninstall CNPG and its data.
-    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 24h
   ref:
@@ -38,11 +36,6 @@ kind: HelmRelease
 metadata:
   name: airm-infra-cnpg
   namespace: ${releaseNamespace}
-  annotations:
-    # Keeps this release (and the CNPG Cluster and its PVCs) when stage 05b is removed.
-    # Deleting this HelmRelease uninstalls CNPG, and the PVCs are not kept by a retain policy
-    # the chart exposes, so this is a deliberate exception to the stage's prune: true.
-    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   chartRef:
     kind: OCIRepository
@@ -79,6 +72,10 @@ spec:
   # node drains of the single AIRM PostgreSQL instance. This patch sets enablePDB
   # false on the rendered Cluster. A drain can then stop the database with no
   # protection, which is acceptable for this single-instance AIRM database.
+  # The hibernation annotation is set from the chart value cnpg.hibernation ("on" or "off").
+  # "on" makes CNPG delete the database pods while keeping the Cluster and its PVCs.
+  # The stage prunes this HelmRelease on uninstall. Uninstalling it deletes the Cluster
+  # and, through owner references, its PVCs.
   postRenderers:
     - kustomize:
         patches:
@@ -91,6 +88,8 @@ spec:
               kind: Cluster
               metadata:
                 name: airm-infra-cnpg-cnpg
+                annotations:
+                  cnpg.io/hibernation: ${cnpgHibernation:=off}
               spec:
                 enablePDB: false
 ---

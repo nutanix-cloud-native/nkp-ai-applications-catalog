@@ -45,6 +45,12 @@ discovery:
   storageClass: ""
   prometheusUrl: ""
 
+cnpg:
+  # Set to "on" before uninstalling AIRM. CloudNativePG then deletes the AIRM PostgreSQL
+  # pods and keeps the Cluster and its PVCs, so the data survives. Set back to "off" to
+  # restart the database on the next reconcile. Accepted values: "on", "off".
+  hibernation: "off"
+
 keycloak:
   namespace: keycloak
   # Keycloak client ID for the AIRM admin client. Intentionally empty: the catalog
@@ -126,9 +132,8 @@ allModeStages:
       - 01-secrets
       - 02-gateway
     # Keycloak's HelmRelease, namespace, and PVC-backed database.
-    # prune true: removing this stage uninstalls Keycloak (pods and Service). The
-    # namespace is annotated prune disabled, and the StatefulSet's PVC is not
-    # deleted by Helm, so the database survives.
+    # prune true: removing this stage uninstalls Keycloak and deletes its namespace,
+    # including the Keycloak database PVC.
     prune: true
     # force false: if a change needs an immutable field replaced, the apply fails.
     # Flux does not delete and recreate the objects. The HelmRelease's own
@@ -158,9 +163,8 @@ allModeStages:
     dependsOn:
       - 04-storage
     timeout: 12m
-    # prune true: removing this stage deletes the operator Deployment and RBAC.
-    # The CRDs are annotated prune disabled, so the RabbitmqCluster resources stored
-    # under them are not deleted.
+    # prune true: removing this stage deletes the operator Deployment, RBAC, and the
+    # RabbitMQ CRD, and every RabbitmqCluster stored under it.
     prune: true
     # force false: without this, the stage inherits force: true. Replacing the CRD
     # would delete every RabbitmqCluster stored under it.
@@ -174,10 +178,11 @@ allModeStages:
     dependsOn:
       - 05a-operators
     timeout: 12m
-    # prune true: removing this stage uninstalls the RabbitMQ cluster and removes its
-    # pods. The RabbitMQ StatefulSet is patched to Retain its PVCs (rabbitmq.yaml).
-    # The CNPG HelmRelease and OCIRepository are annotated prune disabled, so removing
-    # this stage leaves CNPG and its PVCs in place.
+    # prune true: removing this stage uninstalls the RabbitMQ cluster, its pods, and its
+    # PVCs. No retention patch is applied.
+    # Removing this stage uninstalls CNPG, which deletes the AIRM database and its PVCs.
+    # Set cnpg.hibernation to "on" first only if you want to stop the pods and keep the
+    # Cluster (see the cnpg block above).
     prune: true
     # force false: a change that needs the CNPG or RabbitMQ cluster replaced fails
     # instead of Flux deleting and recreating it.
@@ -208,9 +213,9 @@ allModeStages:
   - name: 07a-agent-crd-definitions
     dependsOn:
       - 06-rabbitmq-config
-    # Prune disabled so removing this stage never deletes the CRDs or the
-    # custom resources stored under them.
-    prune: false
+    # prune true: removing this stage deletes the Kaiwo and AIM CRDs, and every custom
+    # resource stored under them.
+    prune: true
     # force false: without this, the stage inherits force: true. Replacing a CRD
     # would delete every custom resource stored under it.
     force: false

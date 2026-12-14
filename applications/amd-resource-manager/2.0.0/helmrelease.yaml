@@ -14,7 +14,7 @@ spec:
       releaseNamespace: ${releaseNamespace}
       workspaceNamespace: ${workspaceNamespace}
   # prune true: if an object leaves this Kustomization, or the Kustomization is deleted,
-  # Flux deletes it. Stateful objects are protected by the stages' own prune: false.
+  # Flux deletes it. Stateful objects, including the AIRM database PVCs, are deleted too.
   prune: true
   retryInterval: 1m0s
   sourceRef:
