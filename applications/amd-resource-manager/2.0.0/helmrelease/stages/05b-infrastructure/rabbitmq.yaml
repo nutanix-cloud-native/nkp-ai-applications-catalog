@@ -68,4 +68,26 @@ spec:
   values:
     persistence:
       storageClassName: default
+  # The chart does not expose the StatefulSet's PVC retention policy, so this patch
+  # sets it on the rendered RabbitmqCluster. Without it, deleting this HelmRelease
+  # deletes the RabbitMQ PVCs with the cluster.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              apiVersion: rabbitmq.com/v1beta1
+              kind: RabbitmqCluster
+              name: airm-infra-rabbitmq-rabbitmq
+            patch: |
+              apiVersion: rabbitmq.com/v1beta1
+              kind: RabbitmqCluster
+              metadata:
+                name: airm-infra-rabbitmq-rabbitmq
+              spec:
+                override:
+                  statefulSet:
+                    spec:
+                      persistentVolumeClaimRetentionPolicy:
+                        whenDeleted: Retain
+                        whenScaled: Retain
 ---

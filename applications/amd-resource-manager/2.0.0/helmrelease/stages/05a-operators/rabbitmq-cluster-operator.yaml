@@ -16,6 +16,9 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.21.0
+    # Flux skips pruning this CRD, so removing stage 05a deletes the operator
+    # but never the CRD or the RabbitmqCluster resources stored under it.
+    kustomize.toolkit.fluxcd.io/prune: disabled
   name: rabbitmqclusters.rabbitmq.com
 spec:
   group: rabbitmq.com
