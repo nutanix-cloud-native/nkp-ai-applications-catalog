@@ -11,8 +11,9 @@
 # - Flux performs install, upgrade, and remediation, and reconciles drift
 #   continuously.
 # - Namespace creation and retry policy are expressed in the HelmRelease.
-# - Both data and WAL storage use the `default` StorageClass, which stage 04
-#   provides before this stage runs.
+# - Both data and WAL storage use `${airmStorageClass}`: the cluster's default
+#   StorageClass, discovered in stage 00 (see the airm-discovered ConfigMap).
+#   It does not use a literal StorageClass name.
 # - Readiness is enforced by the parent orchestration health checks for this
 #   HelmRelease and its generated CNPG Cluster.
 #
@@ -65,7 +66,25 @@ spec:
       retries: 3
   values:
     storage:
-      storageClass: default
+      storageClass: ${airmStorageClass}
     walStorage:
-      storageClass: default
+      storageClass: ${airmStorageClass}
+  # The chart does not expose enablePDB. CNPG's default PodDisruptionBudget blocks
+  # node drains of the single AIRM PostgreSQL instance. This patch sets enablePDB
+  # false on the rendered Cluster. A drain can then stop the database with no
+  # protection, which is acceptable for this single-instance AIRM database.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              apiVersion: postgresql.cnpg.io/v1
+              kind: Cluster
+              name: airm-infra-cnpg-cnpg
+            patch: |
+              apiVersion: postgresql.cnpg.io/v1
+              kind: Cluster
+              metadata:
+                name: airm-infra-cnpg-cnpg
+              spec:
+                enablePDB: false
 ---

@@ -84,7 +84,7 @@ The current stage sequence is:
 3. `02-gateway` creates the AIRM Gateway. It does not install or upgrade Gateway
    API CRDs. See [Gateway API CRDs](#gateway-api-crds).
 4. `03a-keycloak` installs Keycloak, and `03b-keycloak-config` configures the AIRM realm, clients, and users.
-5. `04-storage` validates and prepares the selected StorageClass.
+5. `04-storage` validates that the selected StorageClass exists.
 6. `05a-operators` applies the vendored RabbitMQ Cluster Operator manifest and
    waits for its Deployment to be Ready.
 7. `05b-infrastructure` deploys PostgreSQL and RabbitMQ.
