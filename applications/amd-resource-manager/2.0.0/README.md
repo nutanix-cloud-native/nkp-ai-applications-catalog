@@ -458,6 +458,79 @@ kubectl patch ns <name> --type=merge -p '{"metadata":{"finalizers":null}}'
 
 Only clear it when all the `get` commands above return nothing.
 
+#### Remove leftover AIRM finalizers
+
+The AIRM agent sets five finalizers on the objects it manages:
+
+- `airm.silogen.ai/namespace-finalizer` on namespaces
+- `airm.silogen.ai/workloads-finalizer` on AIRM-tracked workloads, such as Jobs
+- `airm.silogen.ai/secret-finalizer` on Secrets
+- `airm.silogen.ai/storages-configmap-finalizer` on storage ConfigMaps
+- `airm.silogen.ai/kaiwoqueueconfig-finalizer` on the KaiwoQueueConfig seed
+
+Once the agent is gone, nothing removes them, so the objects stay `Terminating`. The script below removes only `airm.silogen.ai/*` finalizers and keeps every other finalizer, such as External Secrets'. It does not delete anything.
+
+Run it after the agent has been removed, which is step 3 of the reset steps. With `--apply`, it refuses to run while the `airm` namespace still has Deployments, because a running agent would re-add the finalizers.
+
+Save the script as `remove-airm-finalizers.sh`, then run:
+
+```
+chmod +x remove-airm-finalizers.sh
+./remove-airm-finalizers.sh          # dry run: lists what would change
+./remove-airm-finalizers.sh --apply  # removes the finalizers
+```
+
+```bash
+#!/usr/bin/env bash
+# Removes airm.silogen.ai/* finalizers from every object in the cluster.
+# Dry run by default. Pass --apply to patch.
+set -uo pipefail
+
+PREFIX="airm.silogen.ai/"
+APPLY=false
+if [[ "${1:-}" == "--apply" ]]; then
+  APPLY=true
+fi
+
+if $APPLY && kubectl get deployments -n airm -o name 2>/dev/null | grep -q .; then
+  echo "Refusing to apply: the airm namespace still has Deployments. Remove the AIRM agent first." >&2
+  exit 1
+fi
+
+found=0
+failed=0
+for resource in $(kubectl api-resources --verbs=list -o name); do
+  items=$(kubectl get "$resource" -A -o json 2>/dev/null) || continue
+  while IFS='|' read -r ns name patch; do
+    [[ -z "$name" ]] && continue
+    found=$((found + 1))
+    echo "$resource ${ns:+$ns/}$name"
+    if $APPLY; then
+      if ! kubectl patch "$resource" "$name" ${ns:+-n "$ns"} --type=merge -p "$patch" >/dev/null; then
+        echo "  FAILED" >&2
+        failed=$((failed + 1))
+      fi
+    fi
+  done < <(printf '%s' "$items" | jq -r --arg p "$PREFIX" '
+    .items[]?
+    | select(any(.metadata.finalizers[]?; startswith($p)))
+    | [
+        (.metadata.namespace // ""),
+        .metadata.name,
+        ({metadata: {finalizers: ([.metadata.finalizers[] | select(startswith($p) | not)] | if length == 0 then null else . end)}} | tojson)
+      ]
+    | join("|")')
+done
+
+if $APPLY; then
+  echo "Removed AIRM finalizers from $((found - failed)) object(s); $failed failed."
+else
+  echo "Dry run: $found object(s) carry AIRM finalizers. Re-run with --apply to remove them."
+fi
+```
+
+The script removes finalizers from live objects as well as terminating ones. Read the dry-run output before you run `--apply`. A live object that loses its AIRM finalizer no longer gets AIRM's cleanup when it's deleted. A clean cluster reports `Dry run: 0 object(s)`.
+
 ### Verify a clean state
 
 Run these before reinstalling. Each command should return nothing, except the last line, which should report that the server doesn't have that resource type.
