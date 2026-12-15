@@ -104,6 +104,22 @@ requiredDependencies:
   - kube-prometheus-stack
   - nvidia-gpu-operator
   - traefik
+dependsOn:
+  - type: PlatformApplication
+    name: nvidia-gpu-operator
+    optional: false
+  - type: PlatformApplication
+    name: kube-prometheus-stack
+    optional: false
+  - type: PlatformApplication
+    name: traefik
+    optional: false
+  - type: Application
+    name: runai-control-plane
+    optional: true
+  - type: PlatformApplication
+    name: knative
+    optional: true
 nkpVersionSupport: ">=2.21.0"
 supportLink: https://run-ai-docs.nvidia.com/self-hosted
 type: nkp-catalog
