@@ -21,6 +21,25 @@ airm:
   includeDemoSetup: false
   namespace: airm
 
+uninstall:
+  # Parent HelmRelease (applications/.../helmrelease/helmrelease.yaml). The pre-delete hook
+  # deletes the Secrets below only when this HelmRelease has a deletionTimestamp.
+  helmReleaseName: amd-resource-manager
+  # Secrets in the AIRM namespace that stages create at runtime. Flux does not track them,
+  # so pruning does not remove them.
+  airmSecrets:
+    - airm-user-credentials
+    - airm-rabbitmq-admin
+    - airm-rabbitmq-common-vhost-user
+    - airm-cnpg-user
+    - airm-cnpg-superuser
+    - airm-secrets-airm
+    - airm-keycloak-admin-client
+    - airm-keycloak-ui-creds
+  # Secrets in the release namespace that stage 11 creates at runtime.
+  releaseSecrets:
+    - airm-gateway-tls
+
 catalog:
   # Filled at deploy by applications/.../helmrelease/cm.yaml (Flux postBuild).
   # Empty here so local helm template/lint still works with --set.

@@ -33,7 +33,8 @@ spec:
     # install retries 30: after a failed install, Flux uninstalls the release and retries.
     # Uninstall deletes the stage Kustomizations. Stages with prune: true then delete the
     # objects they applied. Secrets that stage 01's Job creates at runtime are not applied
-    # objects, so pruning does not delete them.
+    # objects, so pruning does not delete them. The chart's pre-delete hook deletes them on
+    # uninstall only. It does nothing during remediation (see templates/uninstall-secrets.yaml).
     remediation:
       retries: 30
   interval: 15s
