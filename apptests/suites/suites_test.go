@@ -24,6 +24,7 @@ var enabledApps = []string{
 	"clearml",
 	"agent-sandbox",
 	"openshell",
+	"dynamo",
 }
 
 // customTestApps are Flux/baked apps that share the Kustomize suite
