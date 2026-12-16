@@ -1,0 +1,10 @@
+ignore: []
+resources:
+- container_image: docker.io/library/python:3.12.16-slim
+  sources:
+  - ref: master
+    url: https://github.com/docker-library/python.git
+- container_image: nvcr.io/nvidia/ai-dynamo/kubernetes-operator:1.7.0
+  sources:
+  - ref: v${image_tag}
+    url: https://github.com/ai-dynamo/dynamo.git
