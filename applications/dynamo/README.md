@@ -71,14 +71,24 @@ DGD workers must request GPUs with a `ResourceClaimTemplate` instead of
 
 ## Testing
 
-- `nkp validate catalog-repository` passes for Kubernetes 1.34, 1.35, and 1.36.
-- Installed and tested on an NKP 2.21 workload cluster with GPUs (and previously
-  with the upstream mocker DGD on an NKP 2.20 CPU-only cluster). Verified
-  operator installation, CRDs, webhooks, DGD reconciliation, Kubernetes-based
-  discovery, GPU-backed inference, and the OpenAI-compatible API path
-  (`/v1/models` and `/v1/chat/completions`).
-- Not tested: multinode serving, the Planner, upgrades, and air-gapped
-  installs.
+- Deployed via Flux (`AppDeployment` -> `HelmRelease`) on an NKP 2.21 workload
+  cluster with an NVIDIA A40 managed by NKP's default DRA-only GPU Operator
+  (`devicePlugin.enabled=false`, `DeviceClass: gpu.nvidia.com`). Verified:
+  - **DRA GPU inference:** vLLM DGD (`Qwen/Qwen3-0.6B`) requesting the GPU via
+    `ResourceClaimTemplate` allocated the A40 cleanly and served `/v1/models`
+    and `/v1/chat/completions`.
+  - **PVC-backed model cache:** mounted a `nutanix-volume` RWO PVC at `HF_HOME`;
+    confirmed weights downloaded once to the PVC and were reused on restart
+    without re-downloading.
+  - **Pod restart/failover:** deleting the worker pod cleanly released and
+    re-allocated the DRA `ResourceClaim`, re-mounted the PVC from cache, and
+    resumed serving (~2m); deleting the frontend pod recovered and rediscovered
+    the worker via Kubernetes discovery (~12s).
+- Also validated on an NKP 2.21 GPU cluster with the legacy device plugin
+  (`nvidia.com/gpu: 1`) and on an NKP 2.20 CPU-only cluster with the upstream
+  mocker DGD.
+- Not tested: multinode serving, disaggregated serving, the Planner, upgrades,
+  and air-gapped installs.
 
 ## Links
 
