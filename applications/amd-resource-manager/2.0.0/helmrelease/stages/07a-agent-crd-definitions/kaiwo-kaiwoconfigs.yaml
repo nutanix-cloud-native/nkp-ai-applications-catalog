@@ -1,6 +1,6 @@
-# Kaiwo CRD kaiwoconfigs.config.kaiwo.silogen.ai vendored from the Kaiwo v0.1.9 release (CRD-only).
-# Source: https://github.com/silogen/kaiwo/releases/download/v0.1.9/install.yaml
-# Source SHA-256: e1bfb64db02ad3a0bd6fbcc728fad37a294b7c065c7810f3606b647d086cc8ed
+# Kaiwo CRD kaiwoconfigs.config.kaiwo.silogen.ai vendored from the Kaiwo v0.2.1 release (CRD-only).
+# Source: https://github.com/silogen/kaiwo/releases/download/v0.2.1/install.yaml
+# Source SHA-256: 899ad1a75b7fd1b163e077e2086b33af9abf0fffe0b7ca0c5c9e927649fb97f1
 # Extracted from the upstream install.yaml with a CRD-only filter (kind: CustomResourceDefinition).
 # One file per CRD. Applied by stage 07a's Flux Kustomization, not packaged in the Helm chart.
 ---
@@ -26,28 +26,19 @@ spec:
           can be modified during runtime.
         properties:
           apiVersion:
-            description: 'APIVersion defines the versioned schema of this representation
-              of an object.
-
-              Servers should convert recognized schemas to the latest internal value,
-              and
-
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
               may reject unrecognized values.
-
-              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
             type: string
           kind:
-            description: 'Kind is a string value representing the REST resource this
-              object represents.
-
-              Servers may infer this from the endpoint the client submits requests
-              to.
-
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
               Cannot be updated.
-
               In CamelCase.
-
-              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
             type: string
           metadata:
             type: object
@@ -56,10 +47,9 @@ spec:
             properties:
               defaultClusterQueueCohortName:
                 default: kaiwo
-                description: 'DefaultClusterQueueCohortName is the name of the default
-                  cohort that is used for the default cluster queue.
-
-                  ClusterQueues in the same cohort can share resources.'
+                description: |-
+                  DefaultClusterQueueCohortName is the name of the default cohort that is used for the default cluster queue.
+                  ClusterQueues in the same cohort can share resources.
                 type: string
               defaultClusterQueueName:
                 default: kaiwo
@@ -67,17 +57,63 @@ spec:
                   queue that is used for workloads that don't explicitly specify a
                   cluster queue.
                 type: string
+              defaultTopologyName:
+                default: default-topology
+                description: |-
+                  DefaultTopologyName is the name of the default Kueue Topology used for Topology Aware Scheduling.
+                  Auto-generated ResourceFlavors reference this topology to enable TAS capability.
+                  Workloads opt in to TAS by setting preferredTopologyLabel or requiredTopologyLabel.
+                type: string
               dynamicallyUpdateDefaultClusterQueue:
                 default: false
-                description: 'DynamicallyUpdateDefaultClusterQueue defines whether
-                  the Kaiwo operator should dynamically update default "kaiwo" clusterqueue.
-
-                  If set to true, the operator will make sure that the default clusterqueue
-                  is always up to date and reflects total resources available.
-
-                  If nodes are added or removed, the operator will update the default
-                  clusterqueue to reflect the current state of the cluster.'
+                description: |-
+                  DynamicallyUpdateDefaultClusterQueue defines whether the Kaiwo operator should dynamically update default "kaiwo" clusterqueue.
+                  If set to true, the operator will make sure that the default clusterqueue is always up to date and reflects total resources available.
+                  If nodes are added or removed, the operator will update the default clusterqueue to reflect the current state of the cluster.
                 type: boolean
+              gpuPreemption:
+                default: {}
+                description: |-
+                  GpuPreemption configures cluster-wide defaults for the GPU preemption feature.
+                  These values sit between per-workload annotations and operator env vars in
+                  the resolution chain: annotation > KaiwoConfig > env var > hardcoded fallback.
+                  Note: metricsEndpoint and pollingInterval remain env-var-only because
+                  changing them requires restarting the metrics scraper.
+                properties:
+                  defaultAggregation:
+                    description: |-
+                      DefaultAggregation determines how utilization is aggregated across
+                      multiple pods: "Min", "Max", or "Avg".
+                    enum:
+                    - Min
+                    - Max
+                    - Avg
+                    type: string
+                  defaultGracePeriod:
+                    description: |-
+                      DefaultGracePeriod is the duration a workload must be continuously idle
+                      before it becomes eligible for preemption (e.g. "10m", "1h").
+                    type: string
+                  defaultPolicy:
+                    description: 'DefaultPolicy is the preemption policy: "OnPressure"
+                      or "Always".'
+                    enum:
+                    - OnPressure
+                    - Always
+                    type: string
+                  defaultTTL:
+                    description: |-
+                      DefaultTTL controls how long terminal GpuWorkload CRs (Preempted or
+                      Deleted) are retained before automatic cleanup (e.g. "24h", "0" for forever).
+                    type: string
+                  defaultThreshold:
+                    description: |-
+                      DefaultThreshold is the utilization percentage below which a workload is
+                      considered idle. Overridden by the per-workload annotation.
+                    maximum: 100
+                    minimum: 0
+                    type: number
+                type: object
               nodes:
                 default: {}
                 description: Nodes defines the node configuration settings
@@ -170,14 +206,9 @@ spec:
                     type: string
                   pendingThresholdForPreemption:
                     default: 5m
-                    description: 'PendingThresholdForPreemption is the threshold that
-                      is used to determine if a workload is awaiting for compute resources
-                      to be available.
-
-                      If the workload is requesting GPUs and pending for longer than
-                      this threshold, kaiwo will start preempting workloads that have
-                      exceeded their duration deadline and are using GPUs of the same
-                      vendor as the pending workload.'
+                    description: |-
+                      PendingThresholdForPreemption is the threshold that is used to determine if a workload is awaiting for compute resources to be available.
+                      If the workload is requesting GPUs and pending for longer than this threshold, kaiwo will start preempting workloads that have exceeded their duration deadline and are using GPUs of the same vendor as the pending workload.
                     type: string
                 type: object
               storage:
@@ -186,20 +217,15 @@ spec:
                 properties:
                   defaultDataMountPath:
                     default: /workload
-                    description: 'DefaultDataMountPath is the default path for the
-                      data storage and downloads that gets mounted in the workload
-                      pods.
-
-                      This value can be overwritten in the workload CRD.'
+                    description: |-
+                      DefaultDataMountPath is the default path for the data storage and downloads that gets mounted in the workload pods.
+                      This value can be overwritten in the workload CRD.
                     type: string
                   defaultHfMountPath:
                     default: /hf_cache
-                    description: 'DefaultHfMountPath is the default path for the HuggingFace
-                      that gets mounted in the workload pods. The `HF_HOME` environmental
-                      variable
-
-                      is also set to this value. This value can be overwritten in
-                      the workload CRD.'
+                    description: |-
+                      DefaultHfMountPath is the default path for the HuggingFace that gets mounted in the workload pods. The `HF_HOME` environmental variable
+                      is also set to this value. This value can be overwritten in the workload CRD.
                     type: string
                   defaultStorageClass:
                     description: DefaultStorageClass is the storage class that is
@@ -210,4 +236,3 @@ spec:
         type: object
     served: true
     storage: true
----

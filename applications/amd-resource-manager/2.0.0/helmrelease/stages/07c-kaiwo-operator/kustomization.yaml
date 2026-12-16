@@ -1,0 +1,9 @@
+# Stage 07c — Kaiwo operator Kustomize assembly
+#
+# Declarative OCIRepository and HelmRelease for the Kaiwo operator chart. There is no
+# Job, script, or RBAC here: the chart creates its own RBAC. See kaiwo-operator.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- kaiwo-operator.yaml
+---

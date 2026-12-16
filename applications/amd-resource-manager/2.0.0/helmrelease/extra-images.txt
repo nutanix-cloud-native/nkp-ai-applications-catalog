@@ -1,3 +1,5 @@
 docker.io/library/rabbitmq:4.3.4-management
 ghcr.io/cloudnative-pg/postgresql:17.2
 ghcr.io/rabbitmq/cluster-operator:2.22.5
+ghcr.io/silogen/kaiwo-operator:v0.2.1
+registry.k8s.io/kube-scheduler:v1.32.0

@@ -6,12 +6,14 @@
 # this stage never deletes the CRDs or the custom resources stored under them, and a
 # change that needs a CRD replaced fails instead of being recreated.
 #
-# Stage 07b-kaiwo-queue-seed depends on this stage. This stage is Ready only
-# once every CRD is Established, so the seed Job runs after the CRDs exist.
+# The Kaiwo operator chart (stage 07c) does not ship CRDs, so this stage is the only
+# owner of the Kaiwo CRDs. Stage 07b-kaiwo-queue-seed depends on this stage. This stage
+# is Ready only once every CRD is Established, so the seed Job runs after the CRDs exist.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
 - aim-engine-crds.yaml
+- kaiwo-gpuworkloads.yaml
 - kaiwo-kaiwoconfigs.yaml
 - kaiwo-kaiwojobs.yaml
 - kaiwo-kaiwoqueueconfigs.yaml

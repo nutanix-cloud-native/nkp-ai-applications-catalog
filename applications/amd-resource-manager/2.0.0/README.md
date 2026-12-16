@@ -10,9 +10,9 @@ This release supports **all mode** only. It installs the AMD Resource Manager
 (AIRM) management plane and a local agent on the same cluster.
 
 Management-only and remote-agent deployments are not implemented by this
-catalog version. The catalog also does not currently install the Kaiwo or AIM
-Engine controllers; it installs only the API prerequisites required by the
-AIRM agent.
+catalog version. The catalog installs the Kaiwo v0.2.1 operator and the
+`kaiwo-scheduler`, plus the Kaiwo and AIM Engine CRDs that the AIRM agent uses.
+It does not install the AIM Engine controllers, Kueue, or KubeRay.
 
 The primary workloads are installed in the `airm` namespace. Keycloak is
 installed in the `keycloak` namespace. The Gateway and orchestration resources
@@ -91,12 +91,15 @@ The current stage sequence is:
 8. `06-rabbitmq-config` configures the RabbitMQ resources used by AIRM.
 9. `07a-agent-crd-definitions` applies the Kaiwo and AIM Engine CRDs, with pruning and force disabled.
 10. `07b-kaiwo-queue-seed` creates the `KaiwoQueueConfig/kaiwo` seed if it is absent.
-11. `08-management` deploys the AIRM API and UI.
-12. `09-bootstrap` registers the local cluster with AIRM.
-13. `10-identity-sync` reconciles the registered cluster's RabbitMQ identity.
-14. `11-gateway-tls` creates the self-signed Gateway certificate and routes.
-15. `12-agent` deploys the local AIRM agent.
-16. `13-post-install` verifies the completed installation and emits an access
+11. `07c-kaiwo-operator` installs the Kaiwo v0.2.1 operator chart. It deploys the
+    Kaiwo controller in `kaiwo-system` and `kaiwo-scheduler` in `kube-system`.
+    GPU preemption and webhooks are disabled.
+12. `08-management` deploys the AIRM API and UI.
+13. `09-bootstrap` registers the local cluster with AIRM.
+14. `10-identity-sync` reconciles the registered cluster's RabbitMQ identity.
+15. `11-gateway-tls` creates the self-signed Gateway certificate and routes.
+16. `12-agent` deploys the local AIRM agent.
+17. `13-post-install` verifies the completed installation and emits an access
     summary.
 
 The parent HelmRelease enables drift detection. If a rendered stage
@@ -127,8 +130,9 @@ kubectl logs job/<job-name> -n <job-namespace>
 The Kaiwo and AIM Engine CRDs are vendored in
 `applications/amd-resource-manager/2.0.0/helmrelease/stages/07a-agent-crd-definitions/`
 and applied by stage `07a-agent-crd-definitions`. Each file records its upstream
-source URL, release version, and SHA-256 digest in its header. No release
-artifact is downloaded at install time.
+source URL, release version, and SHA-256 digest in its header. The Kaiwo operator
+chart is not vendored. Stage `07c-kaiwo-operator` pulls it at install time from
+`oci://ghcr.io/silogen/kaiwo-operator-chart` at the pinned tag `v0.2.1`.
 
 Stage `07a` runs with pruning and force disabled, so removing or changing the stage never
 deletes the CRDs or the custom resources stored under them. A change that would need a
@@ -158,23 +162,47 @@ requires re-vendoring the manifest and updating that header.
 No release artifact is downloaded at install time. Vendored files are reviewed
 in git, and their provenance headers record the upstream source and digest.
 
-### Kaiwo and AIM API coverage
+### Kaiwo operator, scheduler, and API coverage
 
-The current release uses the Kaiwo CRDs to provide the Kubernetes API types
-expected by the AIRM agent. It also ensures the cluster-scoped `KaiwoQueueConfig/kaiwo` object exists. Stage
-07 creates it only when it is absent and never modifies an existing object. AIRM
-uses it to record project quota and resource-allocation state. Quota changes can be inspected with:
+Stage `07c-kaiwo-operator` installs the Kaiwo v0.2.1 operator chart, which deploys:
+
+- The Kaiwo controller in `kaiwo-system`. It reconciles `KaiwoJob`, `KaiwoService`,
+  and `GpuWorkload` resources.
+- The `kaiwo-scheduler` Deployment in `kube-system`. It scores nodes for GPU
+  resources (`amd.com/gpu` and `nvidia.com/gpu`).
+
+Pods that AIRM's agent webhook routes to `kaiwo-scheduler` stay `Pending` if the
+operator is removed. Uninstalling this application removes the scheduler, so
+delete or reschedule those pods first.
+
+The release sets these values explicitly:
+
+- `gpuPreemption.enabled: false`. When enabled, Kaiwo deletes idle GPU workloads
+  under pressure. The `metricsEndpoint` value points at the cluster Prometheus
+  (`kube-prometheus-stack-prometheus` in `kommander`) for a later enablement.
+- `webhooks.enabled: false`.
+- `kaiwoConfig.enabled: false` and `kaiwoQueueConfig.enabled: false`. Stage `07b`
+  owns the `KaiwoQueueConfig/kaiwo` seed, and Kaiwo's defaults apply otherwise.
+
+Kaiwo schedules workloads through Kueue. Kueue is a catalog application (`kueue`)
+and a required dependency of this application, so it must be installed before
+this application. This application does not install AppWrapper. AppWrapper is
+used only by Ray services (`spec.ray: true`), which also need KubeRay. KubeRay is
+not installed by this application.
+
+The stage uses the Kaiwo CRDs for the Kubernetes API types that the AIRM agent
+expects. Stage `07b` also ensures the cluster-scoped `KaiwoQueueConfig/kaiwo`
+object exists. Stage `07b` creates it only when it is absent and never modifies
+an existing object. AIRM uses it to record project quota and
+resource-allocation state. Quota changes can be inspected with:
 
 ```bash
 kubectl get kaiwoqueueconfig kaiwo -o yaml
 ```
 
-The Kaiwo and AIM Engine controllers are not part of this catalog release.
-Consequently, the CRDs accept and expose custom-resource state, but they do not
-by themselves reconcile `KaiwoJob`, `KaiwoService`, or `AIMService` resources
-into running workloads. Workload scheduling, job execution, and inference
-service reconciliation require the corresponding controllers and are planned
-for separate integration and validation.
+The AIM Engine controllers are not part of this catalog release. The AIM CRDs
+accept and expose custom-resource state, but they do not by themselves reconcile
+`AIMService` resources into running workloads.
 
 ## GPU Metrics Field Prefix
 
@@ -339,8 +367,9 @@ and `EXTERNAL-SECRETS.md`.
 - Management-only and remote-agent modes are reserved for future catalog
   versions.
 - Project and quota state is supported through the AIRM agent and
-  `KaiwoQueueConfig`; full Kaiwo and AIM workload reconciliation requires their
-  corresponding controllers.
+  `KaiwoQueueConfig`. Kaiwo workloads are reconciled by the operator from stage
+  `07c`. AIM workload reconciliation requires the AIM Engine controllers, which
+  this catalog release does not install.
 - The optional upstream demo project and MinIO setup are not enabled.
 - Project External Secrets are optional and validated through the AIRM UI
   when External Secrets Operator and a Ready ClusterSecretStore are present.
@@ -379,9 +408,10 @@ The order matters. The seed and project cleanup need the AIRM API, and deleting 
 
    Check first that each namespace has no workloads you need. A leftover project namespace makes AIRM fail the next project with the same name with `namespaces "<name>" already exists`.
 
-2. **Delete the seed while AIRM is running.** This lets AIRM remove its finalizer. If the seed stays in `Terminating`, check for the `airm.silogen.ai/kaiwoqueueconfig-finalizer` finalizer before you do anything else.
+2. **Stop the Kaiwo operator, then delete the seed while AIRM is running.** Scale the operator down first. When the seed is deleted, the operator recreates it with a default `kaiwo` ClusterQueue sized from node capacity. Helm doesn't revert a scale change unless the release is upgraded. Deleting the seed lets AIRM remove its finalizer. If the seed stays in `Terminating`, check for the `airm.silogen.ai/kaiwoqueueconfig-finalizer` finalizer before you do anything else.
 
    ```
+   kubectl scale deployment kaiwo-kaiwo-operator-chart-controller-manager -n kaiwo-system --replicas=0
    kubectl delete kaiwoqueueconfig kaiwo
    ```
 

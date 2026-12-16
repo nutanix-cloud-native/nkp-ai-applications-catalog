@@ -86,11 +86,12 @@ versions:
   airmAgentChart: "2.0.0"
   airmCnpgChart: "2.0.0"
   airmRabbitmqChart: "2.0.0"
-  # Kaiwo and AIM Engine versions of the CRDs vendored in
-  # applications/amd-resource-manager/2.0.0/helmrelease/stages/07a-agent-crd-definitions/.
-  # Documentation only: changing these does not change the installed CRDs.
-  # Re-vendor the files in that directory and update the provenance headers to upgrade.
-  kaiwo: "v0.1.9"
+  # Kaiwo release. The CRDs are vendored in
+  # applications/amd-resource-manager/2.0.0/helmrelease/stages/07a-agent-crd-definitions/
+  # and the operator chart is pinned in stages/07c-kaiwo-operator/kaiwo-operator.yaml.
+  # Documentation only: changing this does not change either. Re-vendor the CRDs,
+  # update the chart tag, and update the provenance headers to upgrade.
+  kaiwo: "v0.2.1"
   aimEngine: "v0.2.1"
   keycloakChart: "25.2.0"
   # RabbitMQ Cluster Operator version of the manifest vendored in
@@ -226,6 +227,23 @@ allModeStages:
       - apiVersion: batch/v1
         kind: Job
         name: airm-kaiwo-queue-seed
+  - name: 07c-kaiwo-operator
+    # Depends on 07b so the KaiwoQueueConfig seed exists before the operator starts.
+    dependsOn:
+      - 07b-kaiwo-queue-seed
+    timeout: 12m
+    healthChecks:
+      - apiVersion: helm.toolkit.fluxcd.io/v2
+        kind: HelmRelease
+        name: kaiwo-operator
+      - apiVersion: apps/v1
+        kind: Deployment
+        name: kaiwo-kaiwo-operator-chart-controller-manager
+        namespace: kaiwo-system
+      - apiVersion: apps/v1
+        kind: Deployment
+        name: kaiwo-scheduler
+        namespace: kube-system
   - name: 08-management
     dependsOn:
       - 07b-kaiwo-queue-seed

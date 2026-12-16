@@ -28,7 +28,7 @@ overview: |
 
   - Cluster registration and identity management
   - Quotas and team access control for AI compute
-  - Local agent with Kaiwo and AIM Engine CRDs
+  - Local agent with the Kaiwo v0.2.1 operator and scheduler, and the Kaiwo and AIM Engine CRDs
   - Automatic discovery of domain, StorageClass, and Prometheus endpoints
   - Optional project External Secrets when External Secrets Operator and a
     ClusterSecretStore are available
@@ -53,6 +53,7 @@ overview: |
     - Envoy Gateway NAI: experimental channel, v1.5.1. The `safe-upgrades` policy
       it ships prevents it from coexisting with the platform app.
   - Default StorageClass (or a discoverable StorageClass)
+  - Kueue from the catalog (`kueue` application), which admits Kaiwo workloads
   - LoadBalancer VIP availability for Gateway HTTPS (for example MetalLB)
   - For project External Secrets: External Secrets Operator and a Ready
     ClusterSecretStore
@@ -71,6 +72,11 @@ requiredDependencies:
   - cloudnative-pg
   - kube-prometheus-stack
   - traefik
+  - kueue
+dependsOn:
+  - type: Application
+    name: kueue
+    optional: false
 # NKP >=2.19.0 is required for ${clusterName} and ${clusterUUID} (both introduced in 2.19).
 # ${clusterUUID} is only set when the kommander.mesosphere.io/cluster-id label is present;
 # stage 01 fails fast if it resolves to a non-UUID value.

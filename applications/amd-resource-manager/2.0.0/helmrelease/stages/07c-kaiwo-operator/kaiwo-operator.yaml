@@ -1,0 +1,76 @@
+# Stage 07c — Kaiwo operator and scheduler
+#
+# Installs the Kaiwo v0.2.1 operator chart. The chart deploys the Kaiwo controller
+# in the kaiwo-system namespace and the kaiwo-scheduler Deployment in kube-system.
+# It does not ship CRDs: the Kaiwo CRDs are vendored in stage 07a, which is the only
+# owner of them. Stage 07c depends on 07b, so the KaiwoQueueConfig seed exists before
+# the operator starts.
+#
+# Settings are pinned explicitly below rather than relying on chart defaults:
+# - gpuPreemption is off. When enabled, Kaiwo deletes idle GPU workloads under
+#   pressure. Its metric source must carry pod labels before it can match workloads.
+# - webhooks are off. Kaiwo's webhooks would otherwise admit every Job cluster-wide.
+# - kaiwoQueueConfig and kaiwoConfig are not created by the chart. Stage 07b seeds
+#   the KaiwoQueueConfig, and the operator creates a default KaiwoConfig at runtime.
+#   With dynamicallyUpdateDefaultClusterQueue at its default (false), the operator
+#   never overwrites an existing seed. Enabling that flag makes it merge a default
+#   "kaiwo" ClusterQueue into the seed.
+# - The operator syncs Kueue objects from the KaiwoQueueConfig spec. It deletes any
+#   ClusterQueue or ResourceFlavor that the spec doesn't list, so queues must be
+#   written into the spec, not created directly in Kueue.
+# - Deleting the seed while the operator runs makes the operator recreate a default
+#   seed. Scale the operator down before deleting the seed (README uninstall step 2).
+#
+# Kueue is not installed by this stage. It is a catalog application (`kueue`) and a
+# required dependency in metadata.yaml. Kaiwo v0.2.1 is built against Kueue 0.12.3,
+# so the catalog Kueue version must be tested against it.
+# AppWrapper is not installed. Only Ray services use it, and KubeRay is not installed.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kaiwo-operator-chart
+  namespace: ${releaseNamespace}
+spec:
+  interval: 24h
+  ref:
+    tag: v0.2.1
+  url: oci://ghcr.io/silogen/kaiwo-operator-chart
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kaiwo-operator
+  namespace: ${releaseNamespace}
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: kaiwo-operator-chart
+    namespace: ${releaseNamespace}
+  install:
+    createNamespace: true
+    # install retries 3: after a failed install, Flux uninstalls the release and retries.
+    remediation:
+      retries: 3
+  interval: 15m
+  releaseName: kaiwo
+  targetNamespace: kaiwo-system
+  timeout: 10m
+  upgrade:
+    # upgrade retries 3: after a failed upgrade, Flux rolls back to the previous revision.
+    remediation:
+      retries: 3
+  values:
+    gpuPreemption:
+      enabled: false
+      # Used only when gpuPreemption.enabled is true. The chart's default points at an
+      # LGTM stack that this cluster does not run. This is the Prometheus that AIRM uses.
+      metricsEndpoint: "http://kube-prometheus-stack-prometheus.kommander.svc.cluster.local:9090/federate?match[]=gpu_gfx_activity"
+    webhooks:
+      enabled: false
+    scheduler:
+      enabled: true
+      namespace: kube-system
+    kaiwoConfig:
+      enabled: false
+    kaiwoQueueConfig:
+      enabled: false
