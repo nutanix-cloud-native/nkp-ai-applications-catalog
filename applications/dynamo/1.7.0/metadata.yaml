@@ -26,7 +26,7 @@ overview: |
 
   **Dependencies**
 
-  - **NVIDIA GPU Operator** - Dynamo workloads require NVIDIA GPU nodes. 
+  - **NVIDIA GPU Operator** - Dynamo workloads require NVIDIA GPU nodes.
 
   **Prerequisites**
 
