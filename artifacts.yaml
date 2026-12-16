@@ -142,7 +142,7 @@ applications:
     version: 1.7.0
     images:
       - oci://ghcr.io/nutanix-cloud-native/charts/dynamo-platform:1.7.0
-      - docker.io/library/python:3.12-slim
+      - docker.io/library/python:3.12.16-slim
       - nvcr.io/nvidia/ai-dynamo/kubernetes-operator:1.7.0
   - name: jupyterhub
     version: 4.3.2

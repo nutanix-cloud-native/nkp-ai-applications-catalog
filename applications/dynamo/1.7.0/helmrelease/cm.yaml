@@ -6,9 +6,14 @@ metadata:
 data:
   values.yaml: |
     ---
-    # Operator only. Optional subcharts (NATS, etcd, Grove, KAI Scheduler,
-    # Snapshot) are already disabled by the chart defaults.
+    # Operator only. Optional subcharts (NATS, etcd, Grove, KAI Scheduler, Snapshot) are already disabled by the chart defaults.
+    # Pinned python version
     dynamo-operator:
+      upgradePreflight:
+        job:
+          image: docker.io/library/python:3.12.16-slim
+      grovePreflight:
+        image: docker.io/library/python:3.12.16-slim
       metricsService:
         enabled: false
       dynamo:
