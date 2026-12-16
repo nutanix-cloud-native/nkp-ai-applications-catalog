@@ -1,0 +1,11 @@
+# Stage 12a — AIRM project pod scheduler
+#
+# Applies one Gatekeeper Assign that sets spec.schedulerName to default-scheduler on
+# pods in AIRM project namespaces. Runs after the AIRM agent (12-agent). Removing this
+# stage deletes the rule, and new project pods go back to the AIRM default
+# (kaiwo-scheduler). Existing pods are not changed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- project-pod-scheduler.yaml
+---

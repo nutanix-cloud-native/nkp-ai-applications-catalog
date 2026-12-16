@@ -96,7 +96,8 @@ The current stage sequence is:
 13. `10-identity-sync` reconciles the registered cluster's RabbitMQ identity.
 14. `11-gateway-tls` creates the self-signed Gateway certificate and routes.
 15. `12-agent` deploys the local AIRM agent.
-16. `13-post-install` verifies the completed installation and emits an access
+16. `12a-airm-project-scheduler` applies a Gatekeeper rule that schedules AIRM project pods with `default-scheduler`. It needs the Gatekeeper `Assign` CRD, which the platform's Gatekeeper provides, and Flux retries until the CRD exists. Set `nkp.projectPodScheduler.enabled: false` in the chart values to skip this stage. Flux then deletes the rule, and new project pods go back to `kaiwo-scheduler`.
+17. `13-post-install` verifies the completed installation and emits an access
     summary.
 
 The parent HelmRelease enables drift detection. If a rendered stage
