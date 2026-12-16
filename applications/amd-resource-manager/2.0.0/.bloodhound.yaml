@@ -18,4 +18,13 @@ additional_crds:
   - https://raw.githubusercontent.com/cert-manager/cert-manager/v1.20.3/deploy/crds/cert-manager.io_issuers.yaml
   - https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/v1.27.0/config/crd/bases/postgresql.cnpg.io_clusters.yaml
   - https://raw.githubusercontent.com/rabbitmq/cluster-operator/v2.22.5/config/crd/bases/rabbitmq.com_rabbitmqclusters.yaml
+  # Prometheus Operator PrometheusRule CRD (rendered by charts/amd-resource-manager
+  # metrics-bridge.yaml). Pinned to the prometheus-operator version NKP runs:
+  # quay.io/prometheus-operator/prometheus-operator:v0.92.1 in the kommander
+  # kube-prometheus-stack. Update this URL when that version changes.
+  - https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.92.1/example/prometheus-operator-crd/monitoring.coreos.com_prometheusrules.yaml
+  # Gatekeeper Assign CRD (rendered by stage 12a-airm-project-scheduler). Pinned to
+  # openpolicyagent/gatekeeper:v3.23.0, the version the platform's Gatekeeper runs
+  # (Kommander HelmRelease kommander-gatekeeper, chart 3.23.0). Update this URL when that version changes.
+  - https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.0/charts/gatekeeper/crds/assign-customresourcedefinition.yaml
 ---

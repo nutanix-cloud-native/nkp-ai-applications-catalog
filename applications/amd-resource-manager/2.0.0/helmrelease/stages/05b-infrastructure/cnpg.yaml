@@ -77,7 +77,8 @@ spec:
     - kustomize:
         patches:
           - target:
-              apiVersion: postgresql.cnpg.io/v1
+              group: postgresql.cnpg.io
+              version: v1
               kind: Cluster
               name: airm-infra-cnpg-cnpg
             patch: |
