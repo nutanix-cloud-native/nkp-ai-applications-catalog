@@ -23,4 +23,8 @@ additional_crds:
   # quay.io/prometheus-operator/prometheus-operator:v0.92.1 in the kommander
   # kube-prometheus-stack. Update this URL when that version changes.
   - https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.92.1/example/prometheus-operator-crd/monitoring.coreos.com_prometheusrules.yaml
+  # Gatekeeper Assign CRD (rendered by stage 12a-airm-project-scheduler). Pinned to
+  # openpolicyagent/gatekeeper:v3.23.0, the version the platform's Gatekeeper runs
+  # (Kommander HelmRelease kommander-gatekeeper, chart 3.23.0). Update this URL when that version changes.
+  - https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.0/charts/gatekeeper/crds/assign-customresourcedefinition.yaml
 ---

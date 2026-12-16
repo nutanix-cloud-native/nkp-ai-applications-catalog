@@ -1,0 +1,35 @@
+# Gatekeeper rule: schedule AIRM project pods with the default scheduler.
+#
+# The AIRM pod webhook rewrites every new pod in an AIRM project namespace to
+# kaiwo-scheduler. That scheduler has not been tested on this cluster's Kubernetes
+# version (v1.36) and its kube-scheduler image is v1.32.0, outside the version-skew range.
+#
+# This Assign sets spec.schedulerName to default-scheduler on pods in namespaces
+# labelled airm.silogen.ai/project-id. Gatekeeper's mutation webhook runs after
+# AIRM's pod webhook, so its value wins.
+#
+# Gatekeeper is installed by the platform (Kommander HelmRelease kommander-gatekeeper).
+# This stage applies only after Gatekeeper's Assign CRD exists; Flux retries until then.
+apiVersion: mutations.gatekeeper.sh/v1
+kind: Assign
+metadata:
+  name: airm-project-pods-default-scheduler
+spec:
+  applyTo:
+    - groups: [""]
+      kinds: ["Pod"]
+      versions: ["v1"]
+      operations: ["CREATE"]
+  location: spec.schedulerName
+  match:
+    scope: Namespaced
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaceSelector:
+      matchExpressions:
+        - key: airm.silogen.ai/project-id
+          operator: Exists
+  parameters:
+    assign:
+      value: default-scheduler
