@@ -10,8 +10,8 @@
 # Notes:
 # - The chart comes from a version-pinned OCI artifact.
 # - Flux owns install, upgrade, retry, and drift reconciliation.
-# - Persistence uses the `default` StorageClass override, backed by the
-#   compatibility class that stage 04 provides.
+# - Persistence uses `${airmStorageClass}`, the cluster's default StorageClass
+#   discovered in stage 00. It does not use a literal StorageClass name.
 # - Readiness is checked by the parent orchestration against both this
 #   HelmRelease and its RabbitmqCluster.
 # - RabbitMQ application configuration is in stage 06. The external LoadBalancer
@@ -67,5 +67,5 @@ spec:
       retries: 3
   values:
     persistence:
-      storageClassName: default
+      storageClassName: ${airmStorageClass}
 ---

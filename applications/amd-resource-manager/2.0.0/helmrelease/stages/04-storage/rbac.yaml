@@ -3,16 +3,11 @@
 # StorageClasses are cluster-scoped, so this Job requires a ClusterRole even
 # though the Job and ServiceAccount run in `${releaseNamespace}`:
 #
-# - `get` checks whether `default` and the discovered source class exist and
-#   reads the source definition that will be cloned.
-# - `create` permits the first creation of the `default` alias.
-# - `patch` is required by `kubectl apply` if an apply operation must reconcile
-#   an existing object.
+# - `get` checks that the discovered StorageClass exists.
 #
-# No list, update, delete, or access to PVCs/PVs is granted. The script exits
-# immediately when `default` already exists, so normal reconciliations do not
-# mutate any StorageClass. The ClusterRoleBinding is limited to this stage's
-# dedicated ServiceAccount.
+# No create, patch, update, list, or delete access is granted, and no access to
+# PVCs or PVs. The ClusterRoleBinding is limited to this stage's dedicated
+# ServiceAccount.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -30,8 +25,6 @@ rules:
   - storageclasses
   verbs:
   - get
-  - create
-  - patch
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

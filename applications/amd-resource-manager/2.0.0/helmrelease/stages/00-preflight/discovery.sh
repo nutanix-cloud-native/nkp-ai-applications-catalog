@@ -13,8 +13,8 @@
 # 2. Resolve cluster-specific configuration:
 #    - Domain: explicit override, then first MetalLB pool address as nip.io,
 #      then the Traefik LoadBalancer address.
-#    - StorageClass: explicit override, literal `default`, annotated default,
-#      then the first available class.
+#    - StorageClass: explicit override, then the one class annotated as the
+#      cluster default (is-default-class). Fails if none or several are annotated.
 #    - Prometheus: explicit override, the NKP kube-prometheus-stack Service in
 #      any namespace, then another labeled Prometheus Service.
 #
@@ -156,21 +156,21 @@ fi
 
 storage_class="$STORAGE_CLASS_OVERRIDE"
 if [ -z "$storage_class" ]; then
-  if kubectl get storageclass default >/dev/null 2>&1; then
-    storage_class=default
-  else
-    storage_class="$(kubectl get storageclasses -o json |
-      jq -r '[.items[] | select(
-        .metadata.annotations["storageclass.kubernetes.io/is-default-class"] == "true"
-        or .metadata.annotations["storageclass.beta.kubernetes.io/is-default-class"] == "true"
-      ) | .metadata.name][0] // empty')"
+  # The cluster's default StorageClass is the one annotated as default. No class is
+  # chosen by name, and no class is picked at random when none is annotated.
+  default_classes="$(kubectl get storageclasses -o json |
+    jq -r '.items[] | select(
+      .metadata.annotations["storageclass.kubernetes.io/is-default-class"] == "true"
+      or .metadata.annotations["storageclass.beta.kubernetes.io/is-default-class"] == "true"
+    ) | .metadata.name')"
+  default_count="$(printf '%s\n' "$default_classes" | sed '/^$/d' | wc -l)"
+  if [ "$default_count" -gt 1 ]; then
+    fail "more than one StorageClass is annotated as default ($(printf '%s' "$default_classes" | tr '\n' ' ')); set discovery.storageClass to choose one"
   fi
+  storage_class="$default_classes"
 fi
-if [ -z "$storage_class" ]; then
-  storage_class="$(kubectl get storageclasses -o json |
-    jq -r '.items[0].metadata.name // empty')"
-fi
-[ -n "$storage_class" ] || fail "no StorageClass is available"
+[ -n "$storage_class" ] || fail \
+  "no StorageClass is annotated as default; set discovery.storageClass to choose one"
 
 prometheus_url="$PROMETHEUS_URL_OVERRIDE"
 if [ -z "$prometheus_url" ]; then

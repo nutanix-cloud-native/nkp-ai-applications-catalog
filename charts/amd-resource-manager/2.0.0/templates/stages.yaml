@@ -6,6 +6,13 @@
 {{- $releaseName := default .Release.Name .Values.catalog.releaseName }}
 {{- $releaseNamespace := include "amd-resource-manager.releaseNamespace" . }}
 {{- range $stage := .Values.allModeStages }}
+{{- /*
+  Optional stage gate. Stage 12a (Gatekeeper rule that schedules AIRM project pods
+  with default-scheduler) is skipped when nkp.projectPodScheduler.enabled is false.
+  Every other stage always renders. A skipped stage is not in the release, so Helm
+  deletes its Flux Kustomization, and Flux prunes the objects it applied.
+*/ -}}
+{{- if or (ne $stage.name "12a-airm-project-scheduler") $root.Values.nkp.projectPodScheduler.enabled }}
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -126,6 +133,7 @@ spec:
   {{- end }}
   {{- end }}
   {{- end }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- else }}

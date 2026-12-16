@@ -87,13 +87,6 @@ jobs:
           username: d2iqsre
           password: ${{ secrets.DOCKERHUB_MESOSPHERE_D2IQSRE_PUBLIC_RO_TOKEN }}
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6
-        with:
-          # Role defined in nutanix-ncn/aws-roles/roles/nkp-ai-applications-catalog.tf
-          role-to-assume: arn:aws:iam::139475575661:role/nkp-ai-applications-catalog
-          aws-region: us-west-2
-
       # Outputs: steps.spec.outputs.name (dev|stable), steps.spec.outputs.release-spec-file (./.release/<name>-bundles.yaml)
       - name: Determine release spec
         id: spec
@@ -108,6 +101,15 @@ jobs:
 
       - name: Build Bundles
         run: devbox run -- just build-full-bundles "${{ steps.spec.outputs.release-spec-file }}" ./bundles
+
+      # Configure AWS credentials just before the upload: the build can take over an hour,
+      # and the session credentials would otherwise expire before `aws s3 cp` runs.
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          # Role defined in nutanix-ncn/aws-roles/roles/nkp-ai-applications-catalog.tf
+          role-to-assume: arn:aws:iam::139475575661:role/nkp-ai-applications-catalog
+          aws-region: us-west-2
 
       - name: Upload Bundles to S3 and Generate Summary
         env:
