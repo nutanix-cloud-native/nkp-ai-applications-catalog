@@ -109,7 +109,7 @@ requiredDependencies:
 # ${clusterUUID} is only set when the kommander.mesosphere.io/cluster-id label is present;
 # stage 01 fails fast if it resolves to a non-UUID value.
 # https://nutanix-cloud-native.github.io/nkp-partner-catalog/docs/concepts/substitution-variables
-nkpVersionSupport: ">=2.19.0"
+nkpVersionSupport: ">=2.19.0  <2.20"
 supportLink: https://enterprise-ai.docs.amd.com/en/v2.2.2/resource-manager/overview.html
 type: nkp-catalog
 ---
