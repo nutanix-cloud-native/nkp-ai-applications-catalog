@@ -28,4 +28,7 @@ spec:
   upgrade:
     remediation:
       retries: 30
+  # Empty list so Kommander can JSON-patch append config-override ConfigMaps at
+  # /spec/valuesFrom/- (NCN-120953). Missing valuesFrom fails kustomize build.
+  valuesFrom: []
 ---
