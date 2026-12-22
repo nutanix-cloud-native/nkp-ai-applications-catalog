@@ -5,6 +5,8 @@ appScreens:
 allowMultipleInstances: false
 category:
   - data-and-agents
+certifications:
+  - qualified
 description: Self-hosted web interface for LLMs with support for Ollama and OpenAI-compatible APIs.
 dependencies: []
 licensing:
