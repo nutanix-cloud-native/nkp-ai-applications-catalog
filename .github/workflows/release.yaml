@@ -129,21 +129,10 @@ jobs:
           if [[ "${publish_stable}" != "true" ]]; then
             # Explicitly listed app names in either stable OCI or stable image-bundle specs.
             mapfile -t stable_apps < <(
-              python3 - <<'PY'
-import yaml
-from pathlib import Path
-
-apps = set()
-for path in (".release/stable.yaml", ".release/stable-bundles.yaml"):
-    data = yaml.safe_load(Path(path).read_text()) or {}
-    for release in data.get("releases") or []:
-        for app in release.get("applications") or []:
-            name = app.get("name") if isinstance(app, dict) else None
-            if name:
-                apps.add(name)
-for name in sorted(apps):
-    print(name)
-PY
+              {
+                yq -r '.releases[].applications[].name' .release/stable.yaml
+                yq -r '.releases[].applications[].name' .release/stable-bundles.yaml
+              } | sed '/^$/d' | sort -u
             )
             for app in "${stable_apps[@]+"${stable_apps[@]}"}"; do
               [[ -z "${app}" ]] && continue
