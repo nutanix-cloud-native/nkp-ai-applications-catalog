@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_spec:
-        description: "dev uses .release/dev.yaml; stable uses .release/stable.yaml"
+        description: "dev/stable select which OCI + image-bundle specs to publish (dev.yaml/dev-bundles.yaml or stable.yaml/stable-bundles.yaml)"
         required: true
         type: choice
         options:
@@ -70,6 +70,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          # Need history to diff the push range when deciding whether to rebuild stable.
+          fetch-depth: 0
 
       - name: Install NIX
         uses: cachix/install-nix-action@v31
@@ -87,20 +90,80 @@ jobs:
           username: d2iqsre
           password: ${{ secrets.DOCKERHUB_MESOSPHERE_D2IQSRE_PUBLIC_RO_TOKEN }}
 
-      # Outputs: steps.spec.outputs.name (dev|stable), steps.spec.outputs.release-spec-file (./.release/<name>-bundles.yaml)
-      - name: Determine release spec
+      # On push to main: always publish dev image bundles. Also publish stable when
+      # .release/stable.yaml / .release/stable-bundles.yaml change, or when an app
+      # listed in those specs changes. Manual dispatch publishes only the selected channel.
+      # Outputs: steps.spec.outputs.channels (space-separated: "dev", "stable", or "dev stable")
+      - name: Determine channels to publish
         id: spec
         run: |
-          if [[ "${{ github.event_name }}" == "push" ]]; then
-            echo "name=dev" >> "$GITHUB_OUTPUT"
-            echo "release-spec-file=./.release/dev-bundles.yaml" >> "$GITHUB_OUTPUT"
-          else
-            echo "name=${{ github.event.inputs.release_spec }}" >> "$GITHUB_OUTPUT"
-            echo "release-spec-file=./.release/${{ github.event.inputs.release_spec }}-bundles.yaml" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          # Ensure yq/python from the catalog's pinned toolchain are on PATH.
+          eval "$(devbox shellenv)"
+
+          if [[ "${{ github.event_name }}" != "push" ]]; then
+            echo "channels=${{ github.event.inputs.release_spec }}" >> "$GITHUB_OUTPUT"
+            echo "Publishing channel (workflow_dispatch): ${{ github.event.inputs.release_spec }}"
+            exit 0
           fi
 
+          channels=(dev)
+          publish_stable=false
+
+          before="${{ github.event.before }}"
+          after="${{ github.sha }}"
+          if [[ -z "${before}" || "${before}" =~ ^0+$ ]]; then
+            changed="$(git diff-tree --no-commit-id --name-only -r "${after}")"
+          else
+            changed="$(git diff --name-only "${before}" "${after}")"
+          fi
+
+          echo "Changed files:"
+          echo "${changed}"
+
+          if echo "${changed}" | grep -qE '^\.release/stable(-bundles)?\.yaml$'; then
+            echo "Stable release specs changed"
+            publish_stable=true
+          fi
+
+          if [[ "${publish_stable}" != "true" ]]; then
+            # Explicitly listed app names in either stable OCI or stable image-bundle specs.
+            mapfile -t stable_apps < <(
+              {
+                yq -r '.releases[].applications[].name' .release/stable.yaml
+                yq -r '.releases[].applications[].name' .release/stable-bundles.yaml
+              } | sed '/^$/d' | sort -u
+            )
+            for app in "${stable_apps[@]+"${stable_apps[@]}"}"; do
+              [[ -z "${app}" ]] && continue
+              if echo "${changed}" | grep -qE "^applications/${app}/"; then
+                echo "Stable-listed app changed: ${app}"
+                publish_stable=true
+                break
+              fi
+            done
+          fi
+
+          if [[ "${publish_stable}" == "true" ]]; then
+            channels+=(stable)
+          else
+            echo "Stable image bundles not required for this push"
+          fi
+
+          echo "channels=${channels[*]}" >> "$GITHUB_OUTPUT"
+          echo "Publishing channels: ${channels[*]}"
+
       - name: Build Bundles
-        run: devbox run -- just build-full-bundles "${{ steps.spec.outputs.release-spec-file }}" ./bundles
+        env:
+          CHANNELS: ${{ steps.spec.outputs.channels }}
+        run: |
+          set -euo pipefail
+          for channel in ${CHANNELS}; do
+            out="./bundles-${channel}"
+            mkdir -p "${out}"
+            echo "==> Building ${channel} bundles into ${out}"
+            devbox run -- just build-full-bundles "./.release/${channel}-bundles.yaml" "${out}"
+          done
 
       # Configure AWS credentials just before the upload: the build can take over an hour,
       # and the session credentials would otherwise expire before `aws s3 cp` runs.
@@ -113,44 +176,28 @@ jobs:
 
       - name: Upload Bundles to S3 and Generate Summary
         env:
-          # S3 destination defined in nutanix-ncn/artifacts-store/infra/terraform/terraform.tfvars
-          S3_DEST: s3://ncn-artifacts.infra.nkp.sh/nkp-ai-applications-catalog/bundles/${{ steps.spec.outputs.name }}
-          DOWNLOAD_BASE: https://artifacts.infra.nkp.sh/nkp-ai-applications-catalog/bundles/${{ steps.spec.outputs.name }}
-          SPEC_NAME: ${{ steps.spec.outputs.name }}
+          CHANNELS: ${{ steps.spec.outputs.channels }}
         run: |
-          artifacts=()
-          for bundle in ./bundles/*.tar; do
-            [ -f "$bundle" ] || continue
-            filename=$(basename "$bundle")
-            echo "Uploading $bundle -> ${S3_DEST}/${filename}"
-            aws s3 cp "$bundle" "${S3_DEST}/${filename}"
-            artifacts+=("$filename")
-          done
+          set -euo pipefail
 
-          # GitHub Step Summary
           {
-            echo "## Bundle Artifacts (${SPEC_NAME})"
+            echo "## Bundle Artifacts"
             echo ""
-            echo "| Bundle | Download URL |"
-            echo "|--------|-------------|"
-            for f in "${artifacts[@]}"; do
-              echo "| \`${f}\` | ${DOWNLOAD_BASE}/${f} |"
-            done
+            echo "> **Commit:** \`${{ github.sha }}\` | **Channels:** \`${CHANNELS}\` | **Run:** [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
             echo ""
-            echo "> **Commit:** \`${{ github.sha }}\` | **Spec:** \`${SPEC_NAME}\` | **Run:** [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          # HTML summary
-          html_file="./bundles/summary.html"
+          html_file="./bundles-summary.html"
           cat > "$html_file" <<EOF
           <!DOCTYPE html>
           <html lang="en">
           <head>
           <meta charset="utf-8">
-          <title>NKP AI Applications Catalog - Bundle Artifacts (${SPEC_NAME})</title>
+          <title>NKP AI Applications Catalog - Bundle Artifacts</title>
           <style>
             body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #24292f; }
             h1 { border-bottom: 2px solid #0969da; padding-bottom: .5rem; }
+            h2 { margin-top: 2rem; }
             table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
             th, td { padding: .75rem 1rem; text-align: left; border-bottom: 1px solid #d0d7de; }
             th { background: #f6f8fa; font-weight: 600; }
@@ -161,21 +208,38 @@ jobs:
           </style>
           </head>
           <body>
-          <h1>Bundle Artifacts (${SPEC_NAME})</h1>
-          <p class="meta">Commit: <code>${{ github.sha }}</code> &middot; Spec: <code>${SPEC_NAME}</code> &middot; Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)</p>
-          <table>
-          <thead><tr><th>Bundle</th><th>Download URL</th></tr></thead>
-          <tbody>
+          <h1>Bundle Artifacts</h1>
+          <p class="meta">Commit: <code>${{ github.sha }}</code> &middot; Channels: <code>${CHANNELS}</code> &middot; Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)</p>
           EOF
 
-          for f in "${artifacts[@]}"; do
-            url="${DOWNLOAD_BASE}/${f}"
-            echo "<tr><td><code>${f}</code></td><td><a href=\"${url}\">${url}</a></td></tr>" >> "$html_file"
+          for channel in ${CHANNELS}; do
+            s3_dest="s3://ncn-artifacts.infra.nkp.sh/nkp-ai-applications-catalog/bundles/${channel}"
+            download_base="https://artifacts.infra.nkp.sh/nkp-ai-applications-catalog/bundles/${channel}"
+            out="./bundles-${channel}"
+
+            {
+              echo "### ${channel}"
+              echo ""
+              echo "| Bundle | Download URL |"
+              echo "|--------|-------------|"
+            } >> "$GITHUB_STEP_SUMMARY"
+
+            echo "<h2>${channel}</h2><table><thead><tr><th>Bundle</th><th>Download URL</th></tr></thead><tbody>" >> "$html_file"
+
+            for bundle in "${out}"/*.tar; do
+              [ -f "$bundle" ] || continue
+              filename=$(basename "$bundle")
+              echo "Uploading $bundle -> ${s3_dest}/${filename}"
+              aws s3 cp "$bundle" "${s3_dest}/${filename}"
+              echo "| \`${filename}\` | ${download_base}/${filename} |" >> "$GITHUB_STEP_SUMMARY"
+              echo "<tr><td><code>${filename}</code></td><td><a href=\"${download_base}/${filename}\">${download_base}/${filename}</a></td></tr>" >> "$html_file"
+            done
+
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "</tbody></table>" >> "$html_file"
           done
 
           cat >> "$html_file" <<'EOF'
-          </tbody>
-          </table>
           </body>
           </html>
           EOF
@@ -185,4 +249,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: bundle-summary
-          path: ./bundles/summary.html
+          path: ./bundles-summary.html
+          if-no-files-found: ignore
