@@ -77,6 +77,8 @@ releases:
         version: 1.0.0
       - name: amd-gpu-operator
         version: 1.5.1
+      - name: amd-gpu-operator
+        version: 1.5.2-nkp.0
       - name: amd-resource-manager
         version: 2.0.0
   - tagName: 2.18.0
@@ -88,6 +90,8 @@ releases:
         version: 1.0.0
       - name: amd-gpu-operator
         version: 1.5.1
+      - name: amd-gpu-operator
+        version: 1.5.2-nkp.0
       - name: amd-network-operator
         version: 1.2.0
   - tagName: 2.18
@@ -107,5 +111,7 @@ releases:
         version: 1.0.0
       - name: amd-gpu-operator
         version: 1.5.1
+      - name: amd-gpu-operator
+        version: 1.5.2-nkp.0
       - name: amd-network-operator
         version: 1.2.0
