@@ -4,5 +4,3 @@ resources:
   sources:
   - ref: ${image_tag}
     url: https://github.com/kubernetes-sigs/jobset.git
-
-
