@@ -89,12 +89,15 @@ The workflow is defined in `.github/workflows/e2e.yaml`.
 
 | Event | Behavior |
 |---|---|
-| PR with `e2e-<app>` label | Tests the named app (must be in `enabledApps`). |
+| PR that changes `applications/<app>/**` | **E2E PR Labeler** auto-adds `e2e-<app>` (same idea as kommander `kapps-labeler`). The e2e workflow then runs on the `labeled` event. |
+| PR with `e2e-<app>` label | Tests the named app (must be in `enabledApps` / `customTestApps`). |
 | PR with `run-e2e-all` label | Tests all apps in `enabledApps`. |
 | PR with no `e2e-*` labels | No tests run. |
 | `workflow_dispatch` with app input | Tests the specified app. |
 | `workflow_dispatch` without app input | Tests all apps in `enabledApps`. |
 | Push to `main` (touching `apptests/`) | Tests all apps in `enabledApps`. |
+
+Label config lives in `.github/app-labeler.yaml` (generated). After adding a new app directory, run `just generate-e2e-labeler` and commit the result. CI also regenerates the config before labeling so a brand-new app on a PR is still labeled.
 
 ### How matrix detection works
 
