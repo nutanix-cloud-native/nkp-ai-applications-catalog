@@ -54,9 +54,14 @@ overview: |
 
   Open the UI at `https://<domain>/` (Run:ai cannot be served under a path).
   The `runai-backend` namespace, the `runai-backend-tls` certificate (issued
-  automatically from the Ingress by the `kommander-ca` ClusterIssuer), trust
-  of that CA, and resource sizing for small clusters are all defaults. To use
-  a different cert-manager issuer, override `global.ingress.extraAnnotations`
+  automatically from the Ingress by the `kommander-ca` ClusterIssuer), and trust
+  of that CA are all defaults. Upstream resource requests and limits are
+  preserved by default for production sizing; for small dev/test clusters (for
+  example 4 × 8 vCPU workers), see the optional small-cluster override block in
+  the application README. On a fresh install, if control-plane pods start before
+  cert-manager finishes creating `runai-backend-tls`, restart the deployments in
+  `runai-backend` so processes load the CA certificate. To use a different
+  cert-manager issuer, override `global.ingress.extraAnnotations`
   (and set `global.customCA.enabled: false` if using a public CA that does not
   populate `ca.crt`). Optionally set the admin user:
 
@@ -79,7 +84,15 @@ scope:
   - workspace
 dependencies: []
 requiredDependencies:
+  - cert-manager
   - traefik
+dependsOn:
+  - type: PlatformApplication
+    name: cert-manager
+    optional: false
+  - type: PlatformApplication
+    name: traefik
+    optional: false
 nkpVersionSupport: ">=2.21.0"
 supportLink: https://run-ai-docs.nvidia.com/self-hosted
 type: nkp-catalog

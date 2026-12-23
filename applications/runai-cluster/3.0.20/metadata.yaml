@@ -70,27 +70,62 @@ overview: |
   4. If images are mirrored to a private registry, create the
      `runai-reg-creds` pull secret in the `runai` namespace and set
      `global.image.registry` to the mirror.
-  5. For fractional GPU, GPU nodes need NVIDIA driver r615 or newer, the GPU
-     Operator device plugin enabled, and container toolkit v1.20.1 or newer.
+  5. Configure the NKP `nvidia-gpu-operator` platform app in device-plugin mode
+     (NKP defaults to DRA with the device plugin disabled). Run:ai requires
+     `nvidia.com/gpu` from the device plugin for **all** GPU scheduling, not
+     only fractional GPUs. Apply the following App Config Override to
+     `nvidia-gpu-operator` (note: disabling DRA is cluster-wide and may affect
+     NAI workloads on the same cluster):
+
+     ```yaml
+     devicePlugin:
+       enabled: true
+     toolkit:
+       version: v1.20.1
+     gpuResourcesEnabledOverride: false
+     resources:
+       gpus:
+         enabled: false
+       computeDomains:
+         enabled: false
+     webhook:
+       enabled: false
+     ```
+
+     For fractional GPU, GPU nodes also need NVIDIA driver r615 or newer,
+     container toolkit `v1.20.1` or newer, and containerd 2.0+ with NRI.
 
   **Configuration**
 
-  Paste the wizard values into App Config Overrides:
+  To avoid storing credentials in plaintext App Config Overrides (stored as a
+  ConfigMap), create a Secret in the `runai` namespace holding the client secret
+  from the Run:ai UI wizard and reference it via `controlPlane.existingSecret`:
+
+  ```bash
+  kubectl create namespace runai --dry-run=client -o yaml | kubectl apply -f -
+  kubectl create secret generic runai-cluster-auth -n runai \
+    --from-literal=client-secret=<client-secret>
+  ```
+
+  Then set the cluster values in App Config Overrides:
 
   ```yaml
   controlPlane:
     url: runai.mycorp.local
-    bootstrapToken: <bootstrap-token>
+    existingSecret: runai-cluster-auth
   cluster:
     uid: <cluster-uid>
     url: https://runai-cluster.mycorp.local
   ```
 
-  The ingress class, OpenShift mode, and CA trust are defaults. The bootstrap
-  token expires after about 2 hours and is reused by upgrades, so upgrade with
-  a fresh token, or use `controlPlane.clientSecret` instead. To keep the secret
-  out of the overrides, store it in a secret in the `runai` namespace and set
-  `controlPlane.existingSecret` (key `client-secret`).
+  If using a short-lived bootstrap token from the Run:ai UI cluster wizard
+  instead of a client secret (note: chart v3.0.20 only supports
+  `bootstrapToken` inline, not via `existingSecret`), set
+  `controlPlane.bootstrapToken: <bootstrap-token>` in place of
+  `existingSecret`. Bootstrap tokens expire after about 2 hours and are reused
+  by chart upgrade hooks, so switch to `controlPlane.existingSecret` (or supply
+  a fresh token) before upgrading. The ingress class, OpenShift mode, and CA
+  trust are defaults.
 
   **Resources**
 

@@ -105,21 +105,37 @@ using subdomain-based workload URLs). Choose one of:
 
 ## NVIDIA GPU Operator Overrides
 
-**Disclaimer:** Do not override the NVIDIA GPU Operator configuration in ways
-that conflict with NAI / Run:ai requirements. Unsupported overrides can break
-cluster connectivity, GPU scheduling, fractional GPU (`MpsdReady`), and other
-NAI functionality.
+NKP's `nvidia-gpu-operator` defaults to DRA mode with the legacy device plugin
+disabled. Run:ai requires `nvidia.com/gpu` resources advertised by the NVIDIA
+device plugin for **all** GPU scheduling (not only fractional GPUs), and the
+device plugin is mutually exclusive with DRA GPU / compute-domain resources.
 
-In particular:
+Before running GPU workloads with Run:ai, configure `nvidia-gpu-operator` on
+the workload cluster with the following tested App Config Override:
 
-- Prefer the device plugin (`devicePlugin.enabled: true`). It is mutually
-  exclusive with DRA GPU / compute-domain resources.
-- Use container toolkit `v1.20.1` or newer when using GPU fractioning.
-- Fractional GPU also needs NVIDIA driver **r615+** on the nodes and
-  containerd 2.0+ with NRI.
+```yaml
+devicePlugin:
+  enabled: true
+toolkit:
+  version: v1.20.1
+gpuResourcesEnabledOverride: false
+resources:
+  gpus:
+    enabled: false
+  computeDomains:
+    enabled: false
+webhook:
+  enabled: false
+```
 
-Changing GPU Operator values outside these expectations is unsupported and may
-leave the Run:ai cluster not ready or unable to run GPU workloads.
+Additional requirements and caveats:
+
+- **Fractional GPU (`MpsdReady`):** Requires container toolkit `v1.20.1` or
+  newer, NVIDIA driver **r615+** baked into the GPU node image, and containerd
+  2.0+ with NRI.
+- **NAI compatibility:** Disabling DRA is cluster-wide and may affect NAI or
+  other workloads on the same cluster that expect DRA GPU resources. Avoid
+  other unsupported GPU Operator overrides outside the configuration above.
 
 ## Links
 
