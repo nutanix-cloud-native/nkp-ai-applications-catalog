@@ -238,7 +238,7 @@ applications:
       - docker.io/library/alpine:3.23.8
       - docker.io/library/alpine:3.23.8@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
       - docker.io/library/mysql:8.4.13@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902
-      - docker.io/library/python:3.9
+      - docker.io/library/python:3.12
       - gcr.io/tfx-oss-public/ml_metadata_store_server:1.14.0
       - ghcr.io/chrislusf/seaweedfs:4.54
       - ghcr.io/chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
