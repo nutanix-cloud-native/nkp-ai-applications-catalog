@@ -4,6 +4,10 @@
 name: Black Duck Scans
 
 on:
+  schedule:
+    # Runs every day at 06:00 UTC (adjust cron as needed)
+    - cron: '0 6 * * *'
+  # Allows you to manually trigger the scan from the Actions tab
   workflow_dispatch:
     inputs:
       version:
