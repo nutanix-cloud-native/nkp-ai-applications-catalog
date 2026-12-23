@@ -236,6 +236,7 @@ applications:
     images:
       - oci://ghcr.io/nutanix-cloud-native/charts/kubeflow-pipelines:2.18.2
       - docker.io/library/alpine:3.23.8
+      - docker.io/library/mysql:8.4.13
       - docker.io/library/python:3.9
       - gcr.io/tfx-oss-public/ml_metadata_store_server:1.14.0
       - ghcr.io/chrislusf/seaweedfs:4.54
