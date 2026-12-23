@@ -161,6 +161,59 @@ func TestKustomizationFileRewritesImages(t *testing.T) {
 	}
 }
 
+func TestStripTaggedImageDigests(t *testing.T) {
+	const digest = "469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2"
+	cases := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{
+			name: "registry repo tag and digest",
+			in:   "image: docker.io/alpine:3.23.8@sha256:" + digest,
+			want: "image: docker.io/alpine:3.23.8",
+		},
+		{
+			name: "bare docker hub name tag and digest",
+			in:   "image: mysql:8.4.13@sha256:" + digest,
+			want: "image: mysql:8.4.13",
+		},
+		{
+			name: "registry with port tag and digest",
+			in:   "image: localhost:5000/org/app:v1.2@sha256:" + digest,
+			want: "image: localhost:5000/org/app:v1.2",
+		},
+		{
+			name: "configmap field with quoted ref",
+			in:   `  cacheImage: "mirror.gcr.io/library/alpine:3.23.8@sha256:` + digest + `"`,
+			want: `  cacheImage: "mirror.gcr.io/library/alpine:3.23.8"`,
+		},
+		{
+			name: "digest-only without tag is preserved",
+			in:   "image: alpine@sha256:" + digest,
+			want: "image: alpine@sha256:" + digest,
+		},
+		{
+			name: "registry with port and digest-only without tag is preserved",
+			in:   "image: localhost:5000/org/alpine@sha256:" + digest,
+			want: "image: localhost:5000/org/alpine@sha256:" + digest,
+		},
+		{
+			name: "short invalid digest is preserved",
+			in:   "image: alpine:3.23.8@sha256:deadbeef",
+			want: "image: alpine:3.23.8@sha256:deadbeef",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := stripTaggedImageDigests(tc.in); got != tc.want {
+				t.Errorf("stripTaggedImageDigests(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}
+
 func readFile(t *testing.T, path string) string {
 	t.Helper()
 	//nolint:gosec // test reads a file it just generated under t.TempDir()
