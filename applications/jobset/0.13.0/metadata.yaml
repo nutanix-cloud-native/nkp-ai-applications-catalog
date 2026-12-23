@@ -1,0 +1,46 @@
+schema: catalog.nkp.nutanix.com/v1/application-metadata
+displayName: JobSet
+appScreens:
+  - ai
+allowMultipleInstances: false
+category:
+  - scheduling-and-orchestration
+description: Kubernetes-native API for managing groups of Jobs as a unit for distributed HPC and AI/ML training workloads.
+dependencies:
+  - kube-prometheus-stack
+requiredDependencies: []
+icon: PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCI+PHJlY3QgeD0iMTAiIHk9IjEwIiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNCIgZmlsbD0iIzMyNkNFNSIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxyZWN0IHg9IjIyIiB5PSIyOCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjE0IiByeD0iMiIvPjxyZWN0IHg9IjIyIiB5PSI0NiIgd2lkdGg9IjU2IiBoZWlnaHQ9IjE0IiByeD0iMiIvPjxyZWN0IHg9IjIyIiB5PSI2NCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjE0IiByeD0iMiIvPjwvZz48ZyBmaWxsPSIjRkZGRkZGIj48Y2lyY2xlIGN4PSIzMiIgY3k9IjM1IiByPSIzIi8+PGNpcmNsZSBjeD0iMzIiIGN5PSI1MyIgcj0iMyIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iNzEiIHI9IjMiLz48L2c+PC9zdmc+
+licensing:
+  - Pro
+  - Ultimate
+overview: |
+  **Overview**
+
+  JobSet is a Kubernetes-native API for managing a group of Kubernetes Jobs as a unit. It provides a unified API for deploying distributed HPC (for example, MPI) and AI/ML training workloads (PyTorch, JAX, TensorFlow and others) on Kubernetes. Each JobSet creates one or more Jobs from multiple replicated templates and controls their lifecycle together.
+
+  This application installs only the controller (in the `jobset-system` namespace) and the `jobsets.jobset.x-k8s.io` CRD — no default JobSets or other resources are created. The API is currently `v1alpha2`, so breaking changes should be expected in future releases.
+
+  **Key capabilities**
+
+  - **Multi-template Jobs** — model a distributed workload as a group of Jobs with different pod templates (for example, leader, workers, parameter servers) via `spec.replicatedJobs`.
+  - **Automatic headless service** — creates and manages a headless Service for stable DNS hostnames and pod-to-pod communication; uses Indexed Jobs by default and supports custom `spec.network.subdomain`.
+  - **Configurable failure policies** — restart the entire JobSet on failure with a max restarts limit; extended failure policy (v0.6.0+) allows different behavior per error type to improve training goodput.
+  - **Configurable success policies** — target specific ReplicatedJobs with `Any` or `All` operators to declare the JobSet complete and release resources early.
+  - **Exclusive placement per topology domain** — annotate a JobSet for 1:1 mapping between child Jobs and topology domains (rack, zone) for exclusive access to resources in that domain.
+  - **Startup sequencing** — configure startup order for ReplicatedJobs (for example, leader before workers) for leader-worker paradigms.
+  - **Fast failure recovery** — recreates all child Jobs on failure with minimal scheduling throughput impact (benchmarked at 290 pods/second at 15k node scale).
+  - **Kueue integration** — use with Kueue v0.6.0+ (JobSet v0.2.3+) to queue JobSet workloads with multi-tenancy, quota and resource sharing.
+
+  **Prerequisites**
+
+  - At least 1 node with 2+ CPUs and 512+ MB of memory available for the JobSet controller manager Deployment. On some cloud providers the default node machine type is too small and a larger type is required.
+
+  **Resources**
+
+  [Documentation](https://jobset.sigs.k8s.io/docs/) · [Concepts](https://jobset.sigs.k8s.io/docs/concepts/) · [Project](https://github.com/kubernetes-sigs/jobset)
+scope:
+  - workspace
+supportLink: https://jobset.sigs.k8s.io/docs/
+type: nkp-catalog
+nkpVersionSupport: ">=2.20.0"
+---

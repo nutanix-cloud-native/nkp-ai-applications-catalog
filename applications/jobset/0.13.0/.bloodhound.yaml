@@ -1,0 +1,5 @@
+k8s_versions:
+  - 1.36.0
+  - 1.37.0
+additional_crds:
+  - https://raw.githubusercontent.com/prometheus-community/helm-charts/refs/tags/kube-prometheus-stack-96.9.4/charts/kube-prometheus-stack/charts/crds/crds/crd-servicemonitors.yaml
