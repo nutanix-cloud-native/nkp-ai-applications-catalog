@@ -30,3 +30,4 @@ spec:
     crds: CreateReplace
     remediation:
       retries: 30
+  valuesFrom: []
