@@ -12,6 +12,7 @@ applications:
       - oci://<registry-url>/nkp-ai-applications-catalog/clearml-serving:1.6.2
       - oci://<registry-url>/nkp-ai-applications-catalog/clearml:7.15.0
       - oci://<registry-url>/nkp-ai-applications-catalog/dynamo:1.7.0
+      - oci://<registry-url>/nkp-ai-applications-catalog/jobset:0.13.0
       - oci://<registry-url>/nkp-ai-applications-catalog/jupyterhub:4.3.2
       - oci://<registry-url>/nkp-ai-applications-catalog/jupyterhub:4.4.5
       - oci://<registry-url>/nkp-ai-applications-catalog/kai-scheduler:0.15.2
@@ -144,6 +145,11 @@ applications:
       - oci://ghcr.io/nutanix-cloud-native/charts/dynamo-platform:1.7.0
       - docker.io/library/python:3.12.16-slim
       - nvcr.io/nvidia/ai-dynamo/kubernetes-operator:1.7.0
+  - name: jobset
+    version: 0.13.0
+    images:
+      - oci://registry.k8s.io/jobset/charts/jobset:0.13.0
+      - registry.k8s.io/jobset/jobset:v0.13.0
   - name: jupyterhub
     version: 4.3.2
     images:
