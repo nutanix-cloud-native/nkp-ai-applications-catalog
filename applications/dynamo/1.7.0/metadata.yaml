@@ -2,6 +2,8 @@ schema: catalog.nkp.nutanix.com/v1/application-metadata
 allowMultipleInstances: false
 category:
   - model-development-and-training
+certifications:
+  - qualified
 appScreens:
   - ai
 description: NVIDIA Dynamo Platform operator for deploying LLM inference on NKP.
