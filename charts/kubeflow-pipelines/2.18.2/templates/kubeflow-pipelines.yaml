@@ -17753,7 +17753,7 @@ data:
   autoUpdatePipelineDefaultVersion: "true"
   bucketName: mlpipeline
   cacheDb: cachedb
-  cacheImage: mirror.gcr.io/library/alpine:3.23.8@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+  cacheImage: mirror.gcr.io/library/alpine:3.23.8
   cacheNodeRestrictions: "false"
   cronScheduleTimezone: UTC
   dbType: mysql
@@ -18419,7 +18419,7 @@ spec:
                 configMapKeyRef:
                   key: mysqlPort
                   name: pipeline-install-config
-          image: docker.io/alpine:3.23.8@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+          image: docker.io/alpine:3.23.8
           name: wait-for-database
           resources:
             limits:
@@ -18506,7 +18506,7 @@ spec:
               value: metadata-grpc-service
             - name: WAIT_PORT
               value: "8080"
-          image: docker.io/alpine:3.23.8@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+          image: docker.io/alpine:3.23.8
           name: wait-for-metadata-grpc
           resources:
             limits:
@@ -18818,7 +18818,7 @@ spec:
                 configMapKeyRef:
                   key: mysqlPort
                   name: pipeline-install-config
-          image: docker.io/alpine:3.23.8@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+          image: docker.io/alpine:3.23.8
           name: wait-for-database
           resources:
             limits:
@@ -18860,7 +18860,7 @@ spec:
               value: metadata-grpc-service
             - name: WAIT_PORT
               value: "8080"
-          image: docker.io/alpine:3.23.8@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+          image: docker.io/alpine:3.23.8
           name: wait-for-metadata-grpc
           resources:
             limits:
@@ -18980,7 +18980,7 @@ spec:
               value: ml-pipeline
             - name: WAIT_PORT
               value: "8888"
-          image: docker.io/alpine:3.23.8@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+          image: docker.io/alpine:3.23.8
           name: wait-for-ml-pipeline
           resources:
             limits:
@@ -19125,7 +19125,7 @@ spec:
               value: ml-pipeline
             - name: WAIT_PORT
               value: "8888"
-          image: docker.io/alpine:3.23.8@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+          image: docker.io/alpine:3.23.8
           name: wait-for-ml-pipeline
           resources:
             limits:
@@ -19466,7 +19466,7 @@ spec:
           env:
             - name: MYSQL_ALLOW_EMPTY_PASSWORD
               value: "true"
-          image: mysql:8.4.13@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902
+          image: mysql:8.4.13
           name: mysql
           ports:
             - containerPort: 3306
@@ -19546,7 +19546,7 @@ spec:
           envFrom:
             - secretRef:
                 name: mlpipeline-minio-artifact
-          image: ghcr.io/chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+          image: ghcr.io/chrislusf/seaweedfs:4.54
           lifecycle:
             postStart:
               exec:

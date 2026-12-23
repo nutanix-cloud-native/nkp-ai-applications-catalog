@@ -33,7 +33,7 @@ func (c *versionCtx) packageAndRewrite() error {
 	if err != nil {
 		return err
 	}
-	c.rendered = string(out)
+	c.rendered = stripTaggedImageDigests(string(out))
 	if c.registry != "" {
 		c.rewriteHiddenRefs()
 	}
