@@ -1,4 +1,4 @@
-docker.io/library/python:3.9
+docker.io/library/python:3.12
 ghcr.io/kubeflow/kfp-driver:2.18.2
 ghcr.io/kubeflow/kfp-launcher:2.18.2
 mirror.gcr.io/library/alpine:3.23.8
