@@ -10,6 +10,9 @@ import (
 // enabledApps deploy via a HelmRelease and get the generic install + upgrade
 // template test (registerDefaultTestsWithDependencies). Add a HelmRelease app
 // here to enable its E2E test.
+// Note: runai-cluster is omitted (like clearml-serving) because it requires
+// runtime-generated credentials from a live control plane plus GPU/Prometheus
+// platform dependencies that the generic Kind harness does not wire.
 var enabledApps = []string{
 	"milvus-operator",
 	"kueue",
@@ -23,6 +26,7 @@ var enabledApps = []string{
 	"ray-cluster",
 	"agent-sandbox",
 	"openshell",
+	"runai-control-plane",
 }
 
 // customTestApps are Flux/baked apps that share the Kustomize suite

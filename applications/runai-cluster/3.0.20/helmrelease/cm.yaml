@@ -8,10 +8,6 @@ data:
       # even if the upstream chart default changes.
       customCA:
         enabled: true
-        secret:
-          name: runai-ca-cert
-          key: runai-ca.pem
-          optional: true
     clusterConfig:
       global:
         ingress:
