@@ -59,7 +59,7 @@ overview: |
   [Documentation](https://docs.nvidia.com/openshell/kubernetes/setup) · [Project](https://github.com/NVIDIA/OpenShell) · [Helm chart](https://github.com/NVIDIA/OpenShell/tree/v0.1.6/deploy/helm/openshell)
 scope:
   - workspace
-nkpVersionSupport: ">=2.20.0"
+nkpVersionSupport: ">=2.21.0"
 supportLink: https://docs.nvidia.com/openshell/kubernetes/setup
 type: nkp-catalog
 ---
