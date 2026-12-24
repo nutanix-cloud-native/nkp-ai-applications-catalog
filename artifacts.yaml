@@ -12,6 +12,7 @@ applications:
       - oci://<registry-url>/nkp-ai-applications-catalog/clearml-serving:1.6.2
       - oci://<registry-url>/nkp-ai-applications-catalog/clearml:7.15.0
       - oci://<registry-url>/nkp-ai-applications-catalog/dynamo:1.7.0
+      - oci://<registry-url>/nkp-ai-applications-catalog/jobset:0.13.0
       - oci://<registry-url>/nkp-ai-applications-catalog/jupyterhub:4.3.2
       - oci://<registry-url>/nkp-ai-applications-catalog/jupyterhub:4.4.5
       - oci://<registry-url>/nkp-ai-applications-catalog/kai-scheduler:0.15.2
@@ -144,6 +145,11 @@ applications:
       - oci://ghcr.io/nutanix-cloud-native/charts/dynamo-platform:1.7.0
       - docker.io/library/python:3.12.16-slim
       - nvcr.io/nvidia/ai-dynamo/kubernetes-operator:1.7.0
+  - name: jobset
+    version: 0.13.0
+    images:
+      - oci://registry.k8s.io/jobset/charts/jobset:0.13.0
+      - registry.k8s.io/jobset/jobset:v0.13.0
   - name: jupyterhub
     version: 4.3.2
     images:
@@ -236,12 +242,10 @@ applications:
     images:
       - oci://ghcr.io/nutanix-cloud-native/charts/kubeflow-pipelines:2.18.2
       - docker.io/library/alpine:3.23.8
-      - docker.io/library/alpine:3.23.8@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
-      - docker.io/library/mysql:8.4.13@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902
+      - docker.io/library/mysql:8.4.13
       - docker.io/library/python:3.12
       - gcr.io/tfx-oss-public/ml_metadata_store_server:1.14.0
       - ghcr.io/chrislusf/seaweedfs:4.54
-      - ghcr.io/chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
       - ghcr.io/kubeflow/kfp-api-server:2.18.2
       - ghcr.io/kubeflow/kfp-cache-deployer:2.18.2
       - ghcr.io/kubeflow/kfp-cache-server:2.18.2

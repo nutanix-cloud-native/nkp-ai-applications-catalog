@@ -22,6 +22,13 @@ var (
 		`(?:mirror\.gcr\.io|ghcr\.io|gcr\.io|quay\.io|docker\.io|registry\.k8s\.io|mcr\.microsoft\.com)` +
 			`/[a-zA-Z0-9._/-]+(?::[a-zA-Z0-9._-]+)?`,
 	)
+	// OCI image reference carrying both a tag and a sha256 digest
+	// (e.g. "docker.io/alpine:3.23.8@sha256:..."). Digest-only references
+	// without a tag (e.g. "alpine@sha256:..." or "localhost:5000/alpine@sha256:...")
+	// do not match and are left intact.
+	taggedDigestRe = regexp.MustCompile(
+		`([A-Za-z0-9._/-]+:[A-Za-z0-9_][A-Za-z0-9._-]*)@sha256:[a-fA-F0-9]{64}\b`,
+	)
 )
 
 // Clones the pinned ref into the per-version workspace. Tags/branches use a
@@ -70,8 +77,17 @@ func (c *versionCtx) renderOverlays() error {
 		}
 		b.Write(out)
 	}
-	c.rawManifest = b.String()
+	c.rawManifest = stripTaggedImageDigests(b.String())
 	return nil
+}
+
+// Drops trailing "@sha256:<hex>" digests from image references that also carry
+// a tag. Air-gap image mirroring (mindthegap) drops digests and filters
+// multi-arch indexes to single-arch, changing the manifest digest; keeping
+// "@sha256:..." causes containerd to pull by the upstream digest and fail with
+// NotFound in air-gapped registries.
+func stripTaggedImageDigests(manifest string) string {
+	return taggedDigestRe.ReplaceAllString(manifest, "$1")
 }
 
 // Populates two lists from the raw manifest:
