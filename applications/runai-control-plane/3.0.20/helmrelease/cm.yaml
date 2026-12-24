@@ -18,10 +18,6 @@ data:
       # Set global.customCA.enabled: false when using a public CA without ca.crt.
       customCA:
         enabled: true
-        secret:
-          name: runai-backend-tls
-          key: ca.crt
-          optional: true
         env:
         - name: NODE_EXTRA_CA_CERTS
           value: /etc/runai-ca/runai-ca.pem
