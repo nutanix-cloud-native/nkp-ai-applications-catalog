@@ -24,9 +24,11 @@ var enabledApps = []string{
 	"open-webui",
 	"kuberay",
 	"ray-cluster",
+	"clearml",
 	"agent-sandbox",
 	"openshell",
 	"runai-control-plane",
+	"dynamo",
 }
 
 // customTestApps are Flux/baked apps that share the Kustomize suite

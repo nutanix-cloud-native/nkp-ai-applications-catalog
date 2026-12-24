@@ -1,5 +1,12 @@
 schema: catalog.nkp.nutanix.com/v1/catalog-release-spec
 releases:
+  - tagName: "2.21"
+    fileName: stable-nkp-ai-applications-catalog-2.21.tar
+    collectionAnnotations:
+      org.opencontainers.image.source: https://github.com/nutanix-cloud-native/nkp-ai-applications-catalog
+    constraints:
+      nkpVersion: "2.21"
+    applications: []
   - tagName: "2.20"
     fileName: stable-nkp-ai-applications-catalog-2.20.tar
     collectionAnnotations:
@@ -70,6 +77,10 @@ releases:
         version: 1.0.0
       - name: amd-gpu-operator
         version: 1.5.1
+      - name: amd-gpu-operator
+        version: 1.5.2-nkp.0
+      - name: amd-resource-manager
+        version: 2.0.0
   - tagName: 2.18.0
     fileName: stable-nkp-ai-applications-catalog-2.18.0.tar
     collectionAnnotations:
@@ -79,6 +90,8 @@ releases:
         version: 1.0.0
       - name: amd-gpu-operator
         version: 1.5.1
+      - name: amd-gpu-operator
+        version: 1.5.2-nkp.0
       - name: amd-network-operator
         version: 1.2.0
   - tagName: 2.18
@@ -98,5 +111,7 @@ releases:
         version: 1.0.0
       - name: amd-gpu-operator
         version: 1.5.1
+      - name: amd-gpu-operator
+        version: 1.5.2-nkp.0
       - name: amd-network-operator
         version: 1.2.0

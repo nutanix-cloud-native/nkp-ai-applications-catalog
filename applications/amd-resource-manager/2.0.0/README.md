@@ -84,7 +84,7 @@ The current stage sequence is:
 3. `02-gateway` creates the AIRM Gateway. It does not install or upgrade Gateway
    API CRDs. See [Gateway API CRDs](#gateway-api-crds).
 4. `03a-keycloak` installs Keycloak, and `03b-keycloak-config` configures the AIRM realm, clients, and users.
-5. `04-storage` validates and prepares the selected StorageClass.
+5. `04-storage` validates that the selected StorageClass exists.
 6. `05a-operators` applies the vendored RabbitMQ Cluster Operator manifest and
    waits for its Deployment to be Ready.
 7. `05b-infrastructure` deploys PostgreSQL and RabbitMQ.
@@ -96,7 +96,8 @@ The current stage sequence is:
 13. `10-identity-sync` reconciles the registered cluster's RabbitMQ identity.
 14. `11-gateway-tls` creates the self-signed Gateway certificate and routes.
 15. `12-agent` deploys the local AIRM agent.
-16. `13-post-install` verifies the completed installation and emits an access
+16. `12a-airm-project-scheduler` applies a Gatekeeper rule that schedules AIRM project pods with `default-scheduler`. It needs the Gatekeeper `Assign` CRD, which the platform's Gatekeeper provides, and Flux retries until the CRD exists. Set `nkp.projectPodScheduler.enabled: false` in the chart values to skip this stage. Flux then deletes the rule, and new project pods go back to `kaiwo-scheduler`.
+17. `13-post-install` verifies the completed installation and emits an access
     summary.
 
 The parent HelmRelease enables drift detection. If a rendered stage
@@ -175,6 +176,39 @@ by themselves reconcile `KaiwoJob`, `KaiwoService`, or `AIMService` resources
 into running workloads. Workload scheduling, job execution, and inference
 service reconciliation require the corresponding controllers and are planned
 for separate integration and validation.
+
+## GPU Metrics Field Prefix
+
+AIRM queries the unprefixed AMD Device Metrics Exporter names, such as
+`gpu_gfx_activity`. If the AMD GPU Operator's exporter config sets
+`CommonConfig.MetricsFieldPrefix` (for example `amd_`), the exporter publishes
+`amd_gpu_gfx_activity` instead, and AIRM dashboards show no data.
+
+To bridge this without changing AIRM, set the same prefix at install time with
+`configOverrides` (`nkp.metrics.fieldPrefix`). The chart then renders a
+`PrometheusRule` named `airm-metrics-field-prefix` in the release namespace.
+It holds recording rules that copy each `<prefix><field>` series to `<field>`.
+Labels are preserved, and the prefixed originals remain for the GPU Operator
+dashboards.
+
+```yaml
+nkp:
+  metrics:
+    fieldPrefix: amd_
+```
+
+Requirements and notes:
+
+- The value must equal the GPU Operator's `MetricsFieldPrefix`. The chart
+  default is `amd_`, which matches the shipped amd-gpu-operator config. Set it
+  to `""` when the GPU Operator uses no prefix. Empty renders nothing.
+- The `PrometheusRule` must match the Prometheus `ruleSelector`. On the NKP
+  cluster checked, the selector is `release: kube-prometheus-stack`, the default
+  in `nkp.metrics.ruleLabels`.
+- Prometheus only reads rules in its own namespace (`ruleNamespaceSelector: {}`).
+  On the checked cluster that is `kommander`, so the rule must be rendered there.
+  The chart currently renders into the release namespace, which is not handled yet.
+- The recording rules add one evaluation interval (typically 30s) of latency.
 
 ## Access and Credentials
 
@@ -424,6 +458,79 @@ kubectl patch ns <name> --type=merge -p '{"metadata":{"finalizers":null}}'
 ```
 
 Only clear it when all the `get` commands above return nothing.
+
+#### Remove leftover AIRM finalizers
+
+The AIRM agent sets five finalizers on the objects it manages:
+
+- `airm.silogen.ai/namespace-finalizer` on namespaces
+- `airm.silogen.ai/workloads-finalizer` on AIRM-tracked workloads, such as Jobs
+- `airm.silogen.ai/secret-finalizer` on Secrets
+- `airm.silogen.ai/storages-configmap-finalizer` on storage ConfigMaps
+- `airm.silogen.ai/kaiwoqueueconfig-finalizer` on the KaiwoQueueConfig seed
+
+Once the agent is gone, nothing removes them, so the objects stay `Terminating`. The script below removes only `airm.silogen.ai/*` finalizers and keeps every other finalizer, such as External Secrets'. It does not delete anything.
+
+Run it after the agent has been removed, which is step 3 of the reset steps. With `--apply`, it refuses to run while the `airm` namespace still has Deployments, because a running agent would re-add the finalizers.
+
+Save the script as `remove-airm-finalizers.sh`, then run:
+
+```
+chmod +x remove-airm-finalizers.sh
+./remove-airm-finalizers.sh          # dry run: lists what would change
+./remove-airm-finalizers.sh --apply  # removes the finalizers
+```
+
+```bash
+#!/usr/bin/env bash
+# Removes airm.silogen.ai/* finalizers from every object in the cluster.
+# Dry run by default. Pass --apply to patch.
+set -uo pipefail
+
+PREFIX="airm.silogen.ai/"
+APPLY=false
+if [[ "${1:-}" == "--apply" ]]; then
+  APPLY=true
+fi
+
+if $APPLY && kubectl get deployments -n airm -o name 2>/dev/null | grep -q .; then
+  echo "Refusing to apply: the airm namespace still has Deployments. Remove the AIRM agent first." >&2
+  exit 1
+fi
+
+found=0
+failed=0
+for resource in $(kubectl api-resources --verbs=list -o name); do
+  items=$(kubectl get "$resource" -A -o json 2>/dev/null) || continue
+  while IFS='|' read -r ns name patch; do
+    [[ -z "$name" ]] && continue
+    found=$((found + 1))
+    echo "$resource ${ns:+$ns/}$name"
+    if $APPLY; then
+      if ! kubectl patch "$resource" "$name" ${ns:+-n "$ns"} --type=merge -p "$patch" >/dev/null; then
+        echo "  FAILED" >&2
+        failed=$((failed + 1))
+      fi
+    fi
+  done < <(printf '%s' "$items" | jq -r --arg p "$PREFIX" '
+    .items[]?
+    | select(any(.metadata.finalizers[]?; startswith($p)))
+    | [
+        (.metadata.namespace // ""),
+        .metadata.name,
+        ({metadata: {finalizers: ([.metadata.finalizers[] | select(startswith($p) | not)] | if length == 0 then null else . end)}} | tojson)
+      ]
+    | join("|")')
+done
+
+if $APPLY; then
+  echo "Removed AIRM finalizers from $((found - failed)) object(s); $failed failed."
+else
+  echo "Dry run: $found object(s) carry AIRM finalizers. Re-run with --apply to remove them."
+fi
+```
+
+The script removes finalizers from live objects as well as terminating ones. Read the dry-run output before you run `--apply`. A live object that loses its AIRM finalizer no longer gets AIRM's cleanup when it's deleted. A clean cluster reports `Dry run: 0 object(s)`.
 
 ### Verify a clean state
 

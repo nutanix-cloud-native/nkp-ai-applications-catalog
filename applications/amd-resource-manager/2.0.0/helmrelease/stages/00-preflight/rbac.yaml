@@ -12,7 +12,7 @@
 #    Discovery must inspect resources that are cluster-scoped or may live in
 #    namespaces other than the catalog release namespace:
 #    - Services: locate Traefik and Prometheus endpoints.
-#    - StorageClasses: select `default`, the annotated default, or a fallback.
+#    - StorageClasses: read the one annotated as the cluster default.
 #    - Deployments: verify CloudNativePG and Traefik readiness.
 #    - StatefulSets: verify Prometheus readiness.
 #    - CustomResourceDefinitions: verify Gateway API CRDs.

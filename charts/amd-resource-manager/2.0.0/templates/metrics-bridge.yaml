@@ -1,0 +1,39 @@
+{{- /*
+  Metrics field prefix bridge.
+
+  Rendered only when nkp.metrics.fieldPrefix is set. AMD Device Metrics Exporter
+  publishes <prefix><field> (for example amd_gpu_gfx_activity) when its
+  CommonConfig.MetricsFieldPrefix is set. AIRM queries <field> (gpu_gfx_activity).
+  These recording rules copy each prefixed series to its unprefixed name. Labels
+  are preserved, and the prefixed originals remain for GPU operator dashboards.
+
+  AIRM also filters every GPU query by kube_cluster_name="<cluster>", and the
+  exporter does not set that label. Each copied series gets kube_cluster_name set
+  to airm.clusterName (the NKP cluster name, from ${clusterName}), so node and
+  workload pages find the series. The prefixed originals do not get the label.
+*/ -}}
+{{- $prefix := .Values.nkp.metrics.fieldPrefix | default "" -}}
+{{- if $prefix }}
+{{- if not (regexMatch "^[a-zA-Z_][a-zA-Z0-9_]*$" $prefix) }}
+{{- fail (printf "nkp.metrics.fieldPrefix %q must match ^[a-zA-Z_][a-zA-Z0-9_]*$" $prefix) }}
+{{- end }}
+{{- $clusterName := required "airm.clusterName must be set when nkp.metrics.fieldPrefix is set (it becomes the kube_cluster_name label)" .Values.airm.clusterName }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: airm-metrics-field-prefix
+  namespace: {{ include "amd-resource-manager.releaseNamespace" . }}
+  labels:
+    {{- include "amd-resource-manager.labels" . | nindent 4 }}
+    {{- with .Values.nkp.metrics.ruleLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: airm-metrics-field-prefix.rules
+      rules:
+        {{- range .Values.nkp.metrics.bridgedFields }}
+        - record: {{ . }}
+          expr: {{ printf "label_replace(%s%s, \"kube_cluster_name\", %q, \"\", \"\")" $prefix . $clusterName | quote }}
+        {{- end }}
+{{- end }}

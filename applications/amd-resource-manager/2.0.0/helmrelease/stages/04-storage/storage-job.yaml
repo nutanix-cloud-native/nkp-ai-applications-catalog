@@ -1,15 +1,13 @@
 # Stage 04 — StorageClass compatibility Job
 #
-# This Job runs storage.sh to ensure a StorageClass named `default` exists
-# before AIRM's CNPG and RabbitMQ charts request persistent volumes. The source
-# StorageClass was selected by stage 00 and is injected by Flux as
-# `${airmStorageClass}`.
+# This Job runs storage.sh to confirm that the cluster's default StorageClass,
+# selected by stage 00 and injected by Flux as `${airmStorageClass}`, exists
+# before AIRM's CNPG and RabbitMQ charts request persistent volumes.
 #
 # The script is generated into `airm-storage-script` by kustomization.yaml and
-# mounted read-only. Its dedicated ServiceAccount can only inspect and apply
-# StorageClass resources. The five-minute deadline is sufficient for this
-# API-only operation, and retries are safe because an existing `default` class
-# is never changed.
+# mounted read-only. Its dedicated ServiceAccount can only read StorageClass
+# resources. The five-minute deadline is sufficient for this read-only check,
+# and retries are safe because nothing is changed.
 #
 # Flux health-checks this Job. Failure stops the infrastructure stages early
 # instead of allowing unresolved PVCs to surface as a later Helm timeout.
