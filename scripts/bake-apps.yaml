@@ -63,7 +63,6 @@ apps:
           - mirror.gcr.io/library/alpine:3.23.8
           - quay.io/argoproj/argoexec:v4.1.6
         # UI tutorials spawn component pods as python:3.12; not in control-plane image: fields.
-        # Upgraded from python:3.9 (43 CRITICAL: ImageMagick, glib, etc.) to python:3.12 (3 CRITICAL: no-fix only, T53). NCN-120783.
         extraImages:
           - docker.io/library/python:3.12
         chart:
