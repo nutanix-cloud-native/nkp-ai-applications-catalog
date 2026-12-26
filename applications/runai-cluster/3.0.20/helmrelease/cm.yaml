@@ -1,0 +1,21 @@
+apiVersion: v1
+data:
+  values.yaml: |
+    global:
+      # Trust the control plane CA from the runai-ca-cert secret (key
+      # runai-ca.pem) in the runai namespace. Setting secret.optional: true
+      # explicitly ensures a public-CA install (without the secret) still starts
+      # even if the upstream chart default changes.
+      customCA:
+        enabled: true
+    clusterConfig:
+      global:
+        ingress:
+          ingressClass: kommander-traefik
+    openShift:
+      mode: Disabled
+kind: ConfigMap
+metadata:
+  name: ${releaseName}-${appVersion}-defaults
+  namespace: ${releaseNamespace}
+---
