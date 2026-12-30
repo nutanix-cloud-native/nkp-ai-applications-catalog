@@ -44,6 +44,8 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: slurm-operator
+  annotations:
+    apps.kommander.d2iq.io/main-release: "true"
   namespace: ${releaseNamespace}
 spec:
   chartRef:
