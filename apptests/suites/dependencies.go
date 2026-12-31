@@ -11,6 +11,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/util/wait"
 
 	"github.com/nutanix-cloud-native/nkp-ai-applications-catalog/apptests/harness"
 )
@@ -19,9 +20,52 @@ const (
 	certManagerManifestURL = "https://github.com/cert-manager/cert-manager/releases/download/v1.19.3/cert-manager.yaml"
 	//nolint:lll // upstream Istio CRD bundle URL cannot be shortened.
 	istioCRDsManifestURL = "https://raw.githubusercontent.com/istio/istio/1.25.0/manifests/charts/base/files/crd-all.gen.yaml"
+
+	// kommanderCAManifest creates a CA-backed ClusterIssuer named kommander-ca
+	// so apps annotating Ingresses with cert-manager.io/cluster-issuer: kommander-ca
+	// (such as runai-control-plane) receive TLS secrets with ca.crt on Kind.
+	kommanderCAManifest = `apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: kommander-ca-bootstrap
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kommander-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: kommander-ca
+  secretName: kommander-ca-secret
+  issuerRef:
+    name: kommander-ca-bootstrap
+    kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: kommander-ca
+spec:
+  ca:
+    secretName: kommander-ca-secret
+`
+
+	traefikIngressClassManifest = `apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: kommander-traefik
+spec:
+  controller: traefik.io/ingress-controller
+`
 )
 
-var deploymentGVK = schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: "Deployment"}
+var (
+	deploymentGVK    = schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: "Deployment"}
+	clusterIssuerGVK = schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "ClusterIssuer"}
+)
 
 // dependencyProvisioners installs a lightweight stand-in on Kind for each
 // hard platform dependency an app names in metadata dependsOn (optional: false).
@@ -30,6 +74,7 @@ var dependencyProvisioners = map[string]func(context.Context) error{
 	"cert-manager":  provisionCertManager,
 	"istio-helm":    provisionIstioCRDs,
 	"kuberay":       provisionKubeRay,
+	"traefik":       provisionTraefik,
 }
 
 type dependsOnEntry struct {
@@ -116,7 +161,28 @@ func provisionCertManager(ctx context.Context) error {
 			return fmt.Errorf("waiting for %s to become Available: %w", deployment, err)
 		}
 	}
+	// Retry applying kommander-ca while cert-manager-webhook finishes registering
+	// its CA bundle after the deployment becomes Available.
+	if err := wait.PollUntilContextTimeout(ctx, 2*time.Second, 2*time.Minute, true,
+		func(ctx context.Context) (bool, error) {
+			return harness.Default.ApplyYAML(ctx, []byte(kommanderCAManifest)) == nil, nil
+		},
+	); err != nil {
+		return fmt.Errorf("applying kommander-ca ClusterIssuer: %w", err)
+	}
+	if err := harness.WaitForCondition(
+		ctx, harness.Default.Client(), clusterIssuerGVK,
+		"", "kommander-ca", "Ready", 2*time.Minute, 2*time.Second,
+	); err != nil {
+		return fmt.Errorf("waiting for kommander-ca ClusterIssuer to become Ready: %w", err)
+	}
 	return nil
+}
+
+// provisionTraefik creates the kommander-traefik IngressClass stand-in so apps
+// that declare traefik as a required dependency can reconcile their Ingresses on Kind.
+func provisionTraefik(ctx context.Context) error {
+	return harness.Default.ApplyYAML(ctx, []byte(traefikIngressClassManifest))
 }
 
 func provisionIstioCRDs(ctx context.Context) error {
